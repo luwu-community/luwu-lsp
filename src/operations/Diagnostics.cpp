@@ -196,9 +196,15 @@ lsp::DocumentDiagnosticReport WorkspaceFolder::documentDiagnostics(
         auto diagnostic = createLintDiagnostic(error, *textDocument);
         diagnostic.severity = lsp::DiagnosticSeverity::Error; // Report this as an error instead
         report.items.emplace_back(diagnostic);
+        if (auto note = createLintNoteDiagnostic(error, *textDocument))
+            report.items.emplace_back(*note);
     }
     for (auto& error : cr.lintResult.warnings)
+    {
         report.items.emplace_back(createLintDiagnostic(error, *textDocument));
+        if (auto note = createLintNoteDiagnostic(error, *textDocument))
+            report.items.emplace_back(*note);
+    }
 
     // Luwu: an error only the compiler finds, such as an `@[inline]` call it can't inline
     if (const std::optional<CompileFailure>& compileError = compileErrorOf(moduleName, **textDocument))
@@ -307,9 +313,15 @@ lsp::WorkspaceDiagnosticReport WorkspaceFolder::workspaceDiagnostics(const lsp::
             auto diagnostic = createLintDiagnostic(error, document);
             diagnostic.severity = lsp::DiagnosticSeverity::Error; // Report this as an error instead
             documentReport.items.emplace_back(diagnostic);
+            if (auto note = createLintNoteDiagnostic(error, document))
+                documentReport.items.emplace_back(*note);
         }
         for (auto& error : cr.lintResult.warnings)
+        {
             documentReport.items.emplace_back(createLintDiagnostic(error, document));
+            if (auto note = createLintNoteDiagnostic(error, document))
+                documentReport.items.emplace_back(*note);
+        }
 
         reportLuwuOnlyDirectives(*sourceModule, document, documentReport.items);
         appendExternalDiagnostics(uri, document, documentReport.items);

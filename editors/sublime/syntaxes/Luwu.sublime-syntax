@@ -303,7 +303,7 @@ contexts:
         - include: comment
         - include: generics-declaration
         - include: function-parameters
-        - match: \b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv)\b
+        - match: \b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv|__ok)\b
           scope: variable.language.metamethod.luwu
         - match: '\b([a-zA-Z_][a-zA-Z0-9_]*)\b'
           scope: entity.name.function.luwu
@@ -343,7 +343,7 @@ contexts:
     - include: comment
     - include: generics-declaration
     - include: function-parameters
-    - match: \b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv)\b
+    - match: \b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv|__ok)\b
       scope: variable.language.metamethod.luwu
     # The `?` marking a trait member optional -- `expect function on_click?(self)`.
     # Scoped like `nil` so it reads as "this member may be absent".
@@ -836,7 +836,7 @@ contexts:
       scope: variable.language.self.luwu
     - match: \b(and|or|not)\b
       scope: keyword.operator.logical.luwu keyword.operator.wordlike.luwu
-    - match: '(?<=[^.]\.|:)\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm)\b'
+    - match: '(?<=[^.]\.|:)\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__ok)\b'
       scope: variable.language.metamethod.luwu
     - match: '(?<![.])\.{3}(?!\.)'
       scope: keyword.other.unit.luwu
@@ -1102,6 +1102,13 @@ contexts:
     # is still `a < -b`.
     - match: '(?:(?<=[=(,{\[])|(?<=[=(,{\[] )|(?<=\breturn )|(?<=\band )|(?<=\bor )|(?<=\bnot )|(?<=\bgive ))<-'
       scope: keyword.operator.pop.luwu
+    # Luwu ok operators: `x ?= v` assigns when x isn't ok.
+    - match: '\?='
+      scope: keyword.operator.assignment.ok.luwu
+    # Luwu ok operators: `x ? v`, the steps `x?.y`, `x?:m()` and `x?[k]`, and the
+    # postfix test `x?`.
+    - match: '\?'
+      scope: keyword.operator.ok.luwu
     - match: '==|~=|<=?|>=?'
       scope: keyword.operator.comparison.luwu
     - match: \+=|-=|/=|//=|\*=|%=|\^=|\.\.=|=

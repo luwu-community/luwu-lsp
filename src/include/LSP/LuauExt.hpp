@@ -204,6 +204,8 @@ lsp::Diagnostic createNoteDiagnostic(const Luau::DiagnosticNote& note, const Tex
 // a mismatched property is declared
 void linkNotes(lsp::Diagnostic& diagnostic, const Luau::TypeError& error, const std::vector<Luau::DiagnosticNote>& notes, const TextDocument* textDocument);
 lsp::Diagnostic createLintDiagnostic(const Luau::LintWarning& lint, const TextDocument* textDocument = nullptr);
+// Luwu: the information diagnostic at a lint's `noteLocation`, when it has one
+std::optional<lsp::Diagnostic> createLintNoteDiagnostic(const Luau::LintWarning& lint, const TextDocument* textDocument);
 lsp::Diagnostic createParseErrorDiagnostic(const Luau::ParseError& error, const TextDocument* textDocument = nullptr);
 
 bool isGetService(const Luau::AstExpr* expr);

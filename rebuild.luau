@@ -426,22 +426,23 @@ const function package_vsix(): string
         error("Missing npm in $PATH; it's needed to typecheck, bundle and package the extension.")
     end
 
-    if not fs.path.exists(fs.path.join(extension_dir_path, "node_modules")) then
+    -- A copy of the lockfile node_modules was installed from. A pull that changes the lockfile reinstalls.
+    const lockfile = fs.readfile(fs.path.join(extension_dir_path, "package-lock.json"))
+    const installed_lockfile_path = fs.path.join(extension_dir_path, "node_modules", ".rebuild-installed-lock.json")
+    const installed_lockfile = if fs.path.exists(installed_lockfile_path) then fs.readfile(installed_lockfile_path) else nil
+
+    const dependencies_current = installed_lockfile == lockfile
+    if not dependencies_current then
         print("Installing extension dependencies...")
         const install_result = process.run {
             program = "npm",
-            args = { "install" },
+            args = { "ci" },
             cwd = extension_dir_path,
         }
         if not install_result.ok then
-            error(`npm install failed:\n{install_result.err}`)
+            error(`npm ci failed:\n{install_result.err}`)
         end
-        -- npm 12 blocks install scripts, and esbuild's postinstall is what fetches its binary
-        process.run {
-            program = "npm",
-            args = { "install-scripts", "approve", "esbuild" },
-            cwd = extension_dir_path,
-        }
+        fs.writefile(installed_lockfile_path, lockfile)
     end
 
     --[[

@@ -458,7 +458,7 @@
           ]
         },
         {
-          "match": "\\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv)\\b",
+          "match": "\\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv|__ok)\\b",
           "name": "variable.language.metamethod.luwu"
         },
         {
@@ -807,7 +807,7 @@
           ]
         },
         {
-          "match": "\\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv)\\b",
+          "match": "\\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv|__ok)\\b",
           "name": "variable.language.metamethod.luwu"
         },
         {
@@ -1804,7 +1804,7 @@
         },
         {
           "name": "variable.language.metamethod.luwu",
-          "match": "(?<=[^.]\\.|:)\\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm)\\b"
+          "match": "(?<=[^.]\\.|:)\\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__ok)\\b"
         },
         {
           "name": "keyword.other.unit.luwu",
@@ -1843,6 +1843,16 @@
           "comment": "Luwu pop: `<-container` where an expression starts; between operands, `a<-b` is still `a < -b`",
           "match": "(?:(?<=[=(,{\\[])|(?<=[=(,{\\[] )|(?<=\\breturn )|(?<=\\band )|(?<=\\bor )|(?<=\\bnot )|(?<=\\bgive ))<-",
           "name": "keyword.operator.pop.luwu"
+        },
+        {
+          "comment": "Luwu ok operators: `x ?= v` assigns when x isn't ok",
+          "match": "\\?=",
+          "name": "keyword.operator.assignment.ok.luwu"
+        },
+        {
+          "comment": "Luwu ok operators: `x ? v`, the steps `x?.y`, `x?:m()` and `x?[k]`, and the postfix test `x?`",
+          "match": "\\?",
+          "name": "keyword.operator.ok.luwu"
         },
         {
           "match": "==|~=|<=?|>=?",

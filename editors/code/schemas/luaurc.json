@@ -153,9 +153,15 @@
                 "UnflippedGuard": { "type": "boolean" },
                 "LuaStringHelper": { "type": "boolean" },
                 "StringOperations": { "type": "boolean" },
-                "UncaughtErrors": { "type": "boolean" },
                 "ConfusingGuard": { "type": "boolean" },
-                "IsComparison": { "type": "boolean" }
+                "IsComparison": { "type": "boolean" },
+                "UncaughtErrors": { "type": "boolean" },
+                "ErrorStrings": { "type": "boolean" },
+                "Todo": { "type": "boolean" },
+                "UnneededPlaceholder": { "type": "boolean" },
+                "ArmPositionRead": { "type": "boolean" },
+                "MatchTry": { "type": "boolean" },
+                "MatchTryField": { "type": "boolean" }
             }
         }
     }

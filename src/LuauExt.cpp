@@ -1194,7 +1194,20 @@ lsp::Diagnostic createLintDiagnostic(const Luau::LintWarning& lint, const TextDo
         diagnostic.tags.emplace_back(lsp::DiagnosticTag::Deprecated);
     }
 
+    // Luwu: the second location a lint is about, like the `for` of a comprehension whose `it` shadows a local
+    if (lint.noteLocation && textDocument)
+        diagnostic.relatedInformation.push_back({{textDocument->uri(), toUTF16Range(textDocument, *lint.noteLocation)}, lint.noteText});
+
     return diagnostic;
+}
+
+std::optional<lsp::Diagnostic> createLintNoteDiagnostic(const Luau::LintWarning& lint, const TextDocument* textDocument)
+{
+    if (!lint.noteLocation)
+        return std::nullopt;
+
+    Luau::DiagnosticNote note{*lint.noteLocation, lint.noteText, lint.location};
+    return createNoteDiagnostic(note, textDocument);
 }
 
 lsp::Diagnostic createParseErrorDiagnostic(const Luau::ParseError& error, const TextDocument* textDocument)

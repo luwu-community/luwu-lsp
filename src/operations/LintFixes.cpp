@@ -989,6 +989,39 @@ std::optional<LintFix> fixLuaGuard(const Luau::LintWarning& lint, const FixConte
     return singleEdit("Replace with '" + replacement + "'", context.replace(guard->location, replacement));
 }
 
+// The warning's span and the spaces after it, when `next` follows them on the same line: the keyword to remove and the
+// space before the code after it
+std::optional<Luau::Location> spanBefore(const Luau::LintWarning& lint, const FixContext& context, std::string_view next)
+{
+    std::string line = context.textDocument.getLine(lint.location.end.line);
+    size_t end = lint.location.end.column;
+    while (end < line.size() && (line[end] == ' ' || line[end] == '\t'))
+        end++;
+
+    bool followed = line.compare(end, next.size(), next) == 0;
+    if (!followed)
+        return std::nullopt;
+    return Luau::Location(lint.location.begin, Luau::Position(lint.location.end.line, unsigned(end)));
+}
+
+// UnneededPlaceholder: `case _ is Cat` as `case is Cat`, and `Err(_ is NotFound)` as `Err(is NotFound)`
+std::optional<LintFix> fixUnneededPlaceholder(const Luau::LintWarning& lint, const FixContext& context)
+{
+    std::optional<Luau::Location> removed = spanBefore(lint, context, "is");
+    if (!removed)
+        return std::nullopt;
+    return singleEdit("Remove the '_'", context.replace(*removed, ""));
+}
+
+// MatchTry: `match try e case ...` as `try e case ...`
+std::optional<LintFix> fixMatchTry(const Luau::LintWarning& lint, const FixContext& context)
+{
+    std::optional<Luau::Location> removed = spanBefore(lint, context, "try");
+    if (!removed)
+        return std::nullopt;
+    return singleEdit("Remove 'match'", context.replace(*removed, ""));
+}
+
 // IsComparison: `x is "meow"` as `x == "meow"`, and `x is not LIMIT` as `x ~= LIMIT`
 std::optional<LintFix> fixIsComparison(const Luau::LintWarning& lint, const FixContext& context)
 {
@@ -1635,6 +1668,10 @@ std::vector<LintFix> computeFixes(const Luau::LintWarning& lint, const FixContex
         return one(fixConfusingGuard(lint, context));
     case Luau::LintWarning::Code_IsComparison:
         return one(fixIsComparison(lint, context));
+    case Luau::LintWarning::Code_UnneededPlaceholder:
+        return one(fixUnneededPlaceholder(lint, context));
+    case Luau::LintWarning::Code_MatchTry:
+        return one(fixMatchTry(lint, context));
     case Luau::LintWarning::Code_LuaStringHelper:
         return one(fixLuaStringHelper(lint, context));
     case Luau::LintWarning::Code_ExtraArguments:
@@ -1700,6 +1737,8 @@ std::optional<std::string> fixAllTitle(Luau::LintWarning::Code code)
         Luau::LintWarning::Code_UnflippedGuard,
         Luau::LintWarning::Code_ConfusingGuard,
         Luau::LintWarning::Code_IsComparison,
+        Luau::LintWarning::Code_UnneededPlaceholder,
+        Luau::LintWarning::Code_MatchTry,
         Luau::LintWarning::Code_LoopConcat,
         Luau::LintWarning::Code_ExtraArguments,
     };
