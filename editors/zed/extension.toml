@@ -23,9 +23,10 @@ languages = ["Luwu", "Luau"]
 # longer lexes code as string or comment content while recovering from an error, which keeps doc comments in
 # class bodies readable; a block comment's content is one node per line without its indentation, which lets
 # languages/*/injections.scm hand the lines to Markdown; Luwu's bundles parse: `.(a, b)` values, `b.1` positions
-# and `.(string, number)` types; and Luwu's type tests parse, patterns included (`c is Cat(name, age is number)`).
+# and `.(string, number)` types; Luwu's type tests parse, patterns included (`c is Cat(name, age is number)`);
+# and Luwu's ok operators parse: `x ? v`, `x ?= v`, `x?.y`, `x?:m()`, `x?[k]`, `x?` and `x ? return v`.
 # Regenerating the parser renames the `end` token back to "end", so src/parser.c needs
 # `[anon_sym_end] = "end_keyword"` edited in again after every `tree-sitter generate`.
 [grammars.luau]
 repository = "https://github.com/luwu-community/tree-sitter-luau"
-rev = "d51d5c8ca2fcd6911692d65be40bfc91d03b57d8"
+rev = "6e8f54313abc191f9ddd1d0b5cf8a98afd4dcc76"

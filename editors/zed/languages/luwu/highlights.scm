@@ -114,6 +114,7 @@
   "%="
   "^="
   "..="
+  "?="
 ] @operator.assignment
 
 [
@@ -133,7 +134,17 @@
   "::"
   ".."
   "?"
+  "?."
+  "?:"
+  "?["
 ] @operator
+
+; Luwu ok operators: the leave forms `x ? break` and `x ? continue`
+(ok_leave
+  [
+    "break"
+    "continue"
+  ] @keyword)
 
 ; Variables
 
@@ -306,7 +317,7 @@
   (#any-of? @function.builtin
     "__index" "__newindex" "__call" "__concat" "__unm" "__add" "__sub" "__mul"
     "__div" "__idiv" "__mod" "__pow" "__tostring" "__metatable" "__eq" "__lt"
-    "__le" "__mode" "__gc" "__len" "__iter"))
+    "__le" "__mode" "__gc" "__len" "__iter" "__ok"))
 
 (function_call
   name: (dot_index_expression
