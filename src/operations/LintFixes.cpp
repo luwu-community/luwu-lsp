@@ -1596,6 +1596,33 @@ std::optional<LintFix> fixLuaStringHelper(const Luau::LintWarning& lint, const F
     return singleEdit("Use 'string." + rewritten->builtin + "'", context.replace(range, replacement), rewritten->preferred);
 }
 
+// DeprecatedApi: `a:lower() == b:lower()` in a .luwu file, which compares text without case only for the letters A to Z.
+// Each side's `lower` or `upper` becomes `casefold`, in `s:lower()` and `string.lower(s)` alike.
+std::optional<LintFix> fixCaseComparison(const Luau::LintWarning& lint, const FixContext& context)
+{
+    auto comparison = context.find<Luau::AstExprBinary>(lint.location);
+    if (!comparison)
+        return std::nullopt;
+
+    auto caseFunction = [](Luau::AstExpr* expr) -> Luau::AstExprIndexName*
+    {
+        auto call = unwrapGroup(expr)->as<Luau::AstExprCall>();
+        auto function = call ? call->func->as<Luau::AstExprIndexName>() : nullptr;
+        bool caseMapping = function && (function->index == "lower" || function->index == "upper");
+        return caseMapping ? function : nullptr;
+    };
+
+    Luau::AstExprIndexName* left = caseFunction(comparison->left);
+    Luau::AstExprIndexName* right = caseFunction(comparison->right);
+    if (!left || !right)
+        return std::nullopt;
+
+    return LintFix{
+        "Compare with 'casefold'",
+        {context.replace(left->indexLocation, "casefold"), context.replace(right->indexLocation, "casefold")},
+    };
+}
+
 // Luwu: ExtraArguments suggests passing the arguments as one array by writing `f({ ... })`, and then spans exactly the
 // arguments. A call to a function taking no arguments spans them all too, so the message is what tells the two apart.
 std::optional<LintFix> fixExtraArguments(const Luau::LintWarning& lint, const FixContext& context)
@@ -1676,6 +1703,8 @@ std::vector<LintFix> computeFixes(const Luau::LintWarning& lint, const FixContex
         return one(fixLuaStringHelper(lint, context));
     case Luau::LintWarning::Code_ExtraArguments:
         return one(fixExtraArguments(lint, context));
+    case Luau::LintWarning::Code_DeprecatedApi:
+        return one(fixCaseComparison(lint, context));
     default:
         return {};
     }
@@ -1741,10 +1770,15 @@ std::optional<std::string> fixAllTitle(Luau::LintWarning::Code code)
         Luau::LintWarning::Code_MatchTry,
         Luau::LintWarning::Code_LoopConcat,
         Luau::LintWarning::Code_ExtraArguments,
+        Luau::LintWarning::Code_DeprecatedApi,
     };
 
     if (std::find(std::begin(kFixable), std::end(kFixable), code) == std::end(kFixable))
         return std::nullopt;
+
+    // Only the case comparisons among DeprecatedApi's warnings have a fix
+    if (code == Luau::LintWarning::Code_DeprecatedApi)
+        return std::string("Compare with 'casefold' everywhere in this module");
     return std::string("Fix all '") + Luau::LintWarning::getName(code) + "' warnings in this module";
 }
 

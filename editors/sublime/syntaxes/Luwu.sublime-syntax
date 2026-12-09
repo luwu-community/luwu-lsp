@@ -26,6 +26,7 @@ contexts:
     - include: type-destructure-declaration
     - include: extern-type-declaration
     - include: declare-function
+    - include: inherit-pattern
     - include: expect-function
     - include: declare-variable
     - include: expect-variable
@@ -36,6 +37,7 @@ contexts:
     - include: public-declaration
     - include: private-declaration
     - include: final-declaration
+    - include: placement-declaration
     - include: for-loop
     - include: type-function
     - include: type-alias-declaration
@@ -284,18 +286,20 @@ contexts:
         - match: '\b([a-zA-Z_][a-zA-Z0-9_]*)\b'
           scope: variable.parameter.luwu
 
-  # A function definition. Luwu Traits: a trait's function may be `final` after its
-  # access specifier -- `public final function on_event(self)`.
+  # A function definition. Luwu Traits: a class or trait function may have `scoped`
+  # and a placement (`static`, `shared`, `own` or `inherit(...)`) after its access
+  # specifier, then `final` -- `public static final function on_event(self)`.
   function-definition:
-    - match: '\b(?:(export)\s+)?(?:(public)\s+|(private)\s+)?(?:(final)\s+)?(?:(local)\s+|(const)\s+)?(function)\b(?![,:])'
+    - match: '\b(?:(export)\s+)?(?:(public)\s+|(private)\s+)?((?:(?:scoped|static|shared|own)\s+|inherit\s*\([^)]*\)\s*)*)(?:(final)\s+)?(?:(local)\s+|(const)\s+)?(function)\b(?![,:])'
       captures:
         1: storage.modifier.visibility.luwu
         2: storage.modifier.access.luwu
         3: storage.modifier.access.luwu
-        4: storage.modifier.final.luwu
-        5: storage.modifier.local.luwu
-        6: storage.modifier.const.luwu
-        7: keyword.control.luwu
+        4: storage.modifier.placement.luwu
+        5: storage.modifier.final.luwu
+        6: storage.modifier.local.luwu
+        7: storage.modifier.const.luwu
+        8: keyword.control.luwu
       push:
         - meta_scope: meta.function.luwu
         - match: '(?<=[\)\-{}\[\]"''])'
@@ -303,7 +307,7 @@ contexts:
         - include: comment
         - include: generics-declaration
         - include: function-parameters
-        - match: \b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv|__ok)\b
+        - match: \b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv|__ok|__radd|__rsub|__rmul|__rdiv|__ridiv|__rmod|__rpow|__rconcat)\b
           scope: variable.language.metamethod.luwu
         - match: '\b([a-zA-Z_][a-zA-Z0-9_]*)\b'
           scope: entity.name.function.luwu
@@ -343,7 +347,7 @@ contexts:
     - include: comment
     - include: generics-declaration
     - include: function-parameters
-    - match: \b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv|__ok)\b
+    - match: \b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv|__ok|__radd|__rsub|__rmul|__rdiv|__ridiv|__rmod|__rpow|__rconcat)\b
       scope: variable.language.metamethod.luwu
     # The `?` marking a trait member optional -- `expect function on_click?(self)`.
     # Scoped like `nil` so it reads as "this member may be absent".
@@ -371,11 +375,12 @@ contexts:
   # must provide. A trait may mark a member optional with `?` after its name:
   # `expect function on_click?(self, cb: Callback)`.
   expect-function:
-    - match: '\b(expect)\s+(?:(public|private)\s+)?(function)\b'
+    - match: '\b(expect(?:\s+(?:class|trait)\s+to\s+implement)?)\s+(?:(public|private)\s+)?((?:(?:scoped|static|shared|own)\s+|inherit\s*\([^)]*\)\s*)*)(function)\b'
       captures:
         1: storage.modifier.signature.luwu
         2: storage.modifier.access.luwu
-        3: keyword.control.luwu
+        3: storage.modifier.placement.luwu
+        4: keyword.control.luwu
       push:
         - meta_scope: meta.function.signature.luwu
         - match: '(?<=[\)\-{}\[\]"''])'
@@ -396,13 +401,30 @@ contexts:
   # implementers, which may carry the access specifier and `const` of the field
   # (`expect private const id: string`). The type is optional: `expect cat` means
   # `expect cat: any`.
+  # Luwu Traits: `inherit(own & classes)`, a member's placement as the readers it
+  # has. Only before a member on the same line: `inherit(x)` anywhere else is a call.
+  inherit-pattern:
+    - match: '(?<![^.]\.|:)\b(inherit)\s*(\()(?=[^()\n]*\)[ \t]*[@a-zA-Z_])'
+      captures:
+        1: storage.modifier.placement.luwu
+        2: punctuation.section.parens.begin.luwu
+      push:
+        - match: '\)'
+          scope: punctuation.section.parens.end.luwu
+          pop: true
+        - match: '\b(?:own|classes|objects|traits)\b'
+          scope: storage.modifier.placement.luwu
+        - match: '&'
+          scope: keyword.operator.luwu
+
   expect-variable:
-    - match: '(?<![^.]\.|:)\b(expect)\s+(?:(public|private)\s+)?(?:(const)\s+)?(?!(?:function|extern|class)\b)([a-zA-Z_][a-zA-Z0-9_]*)\b(?=\s*(?::|;|--|$))'
+    - match: '(?<![^.]\.|:)\b(expect(?:\s+(?:class|trait)\s+to\s+implement)?)\s+(?:(public|private)\s+)?((?:(?:scoped|static|shared|own)\s+|inherit\s*\([^)]*\)\s*)*)(?:(const)\s+)?(?!(?:function|extern|class)\b)([a-zA-Z_][a-zA-Z0-9_]*)\b(?=\s*(?::|;|--|$))'
       captures:
         1: storage.modifier.signature.luwu
         2: storage.modifier.access.luwu
-        3: storage.modifier.const.luwu
-        4: variable.other.readwrite.luwu
+        3: storage.modifier.placement.luwu
+        4: storage.modifier.const.luwu
+        5: variable.other.readwrite.luwu
 
   # `[export] declare extern type Name<T> extends Base [with] ... end`, from a
   # definition file or (Luwu) a source file, where `export` makes it importable and
@@ -437,16 +459,18 @@ contexts:
 
   # A class declaration. `declare class type` marks a class that exists but has no
   # body here -- an embedder's or a definition file's class -- and may be exported:
-  # `export declare class type Name`.
+  # `export declare class type Name`. Luwu Symbols: `symbol Name(field: T)` and
+  # `symbol class Name` have the same header.
   class-declaration:
-    - match: '(?<![^.]\.|:)\b(?:(export)\s+)?(?:(declare)\s+(class)\s+(?:(type)\s+)?|(class)\s+)(?:([\w]+))\b'
+    - match: '(?<![^.]\.|:)\b(?:(export)\s+)?(?:(declare)\s+(class)\s+(?:(type)\s+)?|(?:(symbol)\s+(?=class\b))?(class|symbol)\s+)(?:([\w]+))\b'
       captures:
         1: storage.modifier.visibility.luwu
         2: storage.modifier.signature.luwu
         3: keyword.control.luwu
         4: keyword.control.luwu
         5: keyword.control.luwu
-        6: entity.name.type.luwu
+        6: keyword.control.luwu
+        7: entity.name.type.luwu
       push:
         - meta_scope: meta.class.luwu
         - match: '(?<=[a-zA-Z0-9_>)}])(?!\s*[<({])(?!\s*\b(?:private|public)\b\s*\()(?!\s*\bimplements\b)'
@@ -723,7 +747,7 @@ contexts:
         3: keyword.operator.wordlike.luwu
         4: punctuation.definition.pattern.begin.luwu
       push: pattern-braces
-    - match: '(?<![.:])\b(is)\s+(?:(not)\s+)?(string|number|integer|boolean|buffer|vector|table|function|thread|userdata|object|class|trait|bundle|vec|vecdeque|orderedmap)\b'
+    - match: '(?<![.:])\b(is)\s+(?:(not)\s+)?(string|number|integer|boolean|buffer|vector|table|function|thread|userdata|object|class|trait|bundle|vec|vecdeque|orderedmap|text)\b'
       captures:
         1: keyword.operator.wordlike.luwu
         2: keyword.operator.wordlike.luwu
@@ -757,7 +781,7 @@ contexts:
         2: keyword.operator.wordlike.luwu
     # An alternative after a pattern's `|` (`x is nil | string`, `x is A | geo.B`).
     # Outside a type annotation a single `|` only joins pattern alternatives.
-    - match: '(?<!\|)(\|)(?!\|)\s*(string|number|integer|boolean|buffer|vector|table|function|thread|userdata|object|class|trait|bundle|vec|vecdeque|orderedmap)\b'
+    - match: '(?<!\|)(\|)(?!\|)\s*(string|number|integer|boolean|buffer|vector|table|function|thread|userdata|object|class|trait|bundle|vec|vecdeque|orderedmap|text)\b'
       captures:
         1: keyword.operator.pattern.luwu
         2: keyword.operator.wordlike.luwu
@@ -836,7 +860,7 @@ contexts:
       scope: variable.language.self.luwu
     - match: \b(and|or|not)\b
       scope: keyword.operator.logical.luwu keyword.operator.wordlike.luwu
-    - match: '(?<=[^.]\.|:)\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__ok)\b'
+    - match: '(?<=[^.]\.|:)\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__ok|__radd|__rsub|__rmul|__rdiv|__ridiv|__rmod|__rpow|__rconcat)\b'
       scope: variable.language.metamethod.luwu
     - match: '(?<![.])\.{3}(?!\.)'
       scope: keyword.other.unit.luwu
@@ -905,11 +929,12 @@ contexts:
           scope: variable.other.readwrite.luwu
 
   public-declaration:
-    - match: '\b(public)\b(?:\s+(final)\b)?(?:\s+(const)\b)?'
+    - match: '\b(public)\b((?:\s+(?:scoped|static|shared|own)\b|\s+inherit\s*\([^)]*\))*)(?:\s+(final)\b)?(?:\s+(const)\b)?'
       captures:
         1: storage.modifier.access.luwu
-        2: storage.modifier.final.luwu
-        3: storage.modifier.const.luwu
+        2: storage.modifier.placement.luwu
+        3: storage.modifier.final.luwu
+        4: storage.modifier.const.luwu
       push:
         - match: '(?=\s*[=;])|^(?!\s*[|&])'
           pop: true
@@ -928,11 +953,12 @@ contexts:
           scope: variable.other.readwrite.luwu
 
   private-declaration:
-    - match: '\b(private)\b(?:\s+(final)\b)?(?:\s+(const)\b)?'
+    - match: '\b(private)\b((?:\s+(?:scoped|static|shared|own)\b|\s+inherit\s*\([^)]*\))*)(?:\s+(final)\b)?(?:\s+(const)\b)?'
       captures:
         1: storage.modifier.access.luwu
-        2: storage.modifier.final.luwu
-        3: storage.modifier.const.luwu
+        2: storage.modifier.placement.luwu
+        3: storage.modifier.final.luwu
+        4: storage.modifier.const.luwu
       push:
         - match: '(?=\s*[=;])|^(?!\s*[|&])'
           pop: true
@@ -958,6 +984,33 @@ contexts:
     - match: '\b(final)\b(?=\s+(?!(?:and|or|not|then|do|end|else|elseif|in|until|function)\b)[a-zA-Z_])'
       captures:
         1: storage.modifier.final.luwu
+      push:
+        - match: '(?=\s*[=;])|^(?!\s*[|&])'
+          pop: true
+        - include: comment
+        - include: attribute
+        - match: (:)
+          captures:
+            1: keyword.operator.type.luwu
+          push:
+            - match: '(?=\s*[=;,])|^(?!\s*[|&])'
+              pop: true
+            - include: type_literal
+        - match: '\b([A-Z_][A-Z0-9_]*)\b'
+          scope: variable.other.constant.luwu
+        - match: '\b([a-zA-Z_][a-zA-Z0-9_]*)\b'
+          scope: variable.other.readwrite.luwu
+
+  # Luwu Traits: a class or trait field with `scoped` or a placement (`static`,
+  # `shared`, `own` or `inherit(...)`) and no access specifier -- `static zero = 0`.
+  # Only modifiers when a field name follows them, so the words still work as
+  # ordinary names.
+  placement-declaration:
+    - match: '(?<![.:])\b((?:(?:scoped|static|shared|own)\b\s*|inherit\s*\([^)]*\)\s*)+)(?:(final)\s+)?(?:(const)\s+)?(?=(?!(?:and|or|not|then|do|end|else|elseif|in|until|function|is|implements)\b)[a-zA-Z_])'
+      captures:
+        1: storage.modifier.placement.luwu
+        2: storage.modifier.final.luwu
+        3: storage.modifier.const.luwu
       push:
         - match: '(?=\s*[=;])|^(?!\s*[|&])'
           pop: true

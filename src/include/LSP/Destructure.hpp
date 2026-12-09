@@ -221,6 +221,8 @@ struct UnimportedModule
     lsp::Range range;
     bool prependNewline = false;
     bool useConst = true;
+    // Keeps the module `type` belongs to alive
+    Luau::ModulePtr module;
 };
 
 // Every field up to two levels into a value the module's top level already destructures or binds from a `require`, or

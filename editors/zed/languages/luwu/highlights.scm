@@ -317,7 +317,8 @@
   (#any-of? @function.builtin
     "__index" "__newindex" "__call" "__concat" "__unm" "__add" "__sub" "__mul"
     "__div" "__idiv" "__mod" "__pow" "__tostring" "__metatable" "__eq" "__lt"
-    "__le" "__mode" "__gc" "__len" "__iter" "__ok"))
+    "__le" "__mode" "__gc" "__len" "__iter" "__ok" "__radd" "__rsub" "__rmul"
+    "__rdiv" "__ridiv" "__rmod" "__rpow" "__rconcat"))
 
 (function_call
   name: (dot_index_expression
@@ -370,8 +371,12 @@
 
 ((identifier) @keyword
   (#any-of? @keyword
-    "class" "trait" "public" "private" "final" "const" "export" "implements" "needs"
-    "when" "give" "match" "case" "expect" "declare" "extern" "with" "is" "as" "try"))
+    "class" "trait" "symbol" "public" "private" "final" "const" "export" "implements" "needs"
+    "when" "give" "match" "case" "expect" "declare" "extern" "with" "is" "as" "try" "inherit"
+    "static" "shared" "own" "scoped"))
+
+((identifier) @variable.special
+  (#eq? @variable.special "Self"))
 
 ((identifier) @constant.builtin
   (#eq? @constant.builtin "none"))
@@ -457,7 +462,7 @@
   .
   (#any-of? @keyword
     "string" "number" "integer" "boolean" "buffer" "vector" "table" "function" "thread" "userdata" "object" "class" "trait"
-    "bundle" "vec" "vecdeque" "orderedmap"))
+    "bundle" "vec" "vecdeque" "orderedmap" "text"))
 
 (pattern_binding
   name: (identifier) @variable)

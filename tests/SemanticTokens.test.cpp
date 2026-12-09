@@ -717,4 +717,60 @@ TEST_CASE_FIXTURE(Fixture, "match_arm_binding_does_not_colour_the_subject_over_i
     CHECK_EQ(lookupFailed->tokenType, lsp::SemanticTokenTypes::Class);
 }
 
+TEST_CASE_FIXTURE(Fixture, "names_destructured_from_a_required_module_in_a_do_expression_are_functions")
+{
+    ScopedFastFlag luwuDestructuring{FFlag::LuwuDestructuring, true};
+    ScopedFastFlag luwuDoExpr{FFlag::LuwuDoExpr, true};
+    ENABLE_NEW_SOLVER();
+
+    auto lib = "return { readfile = function(path: string): string return path end, sub = {} }\n";
+    tempDir.write_child("lib.luau", lib);
+    newDocument("lib.luau", lib);
+
+    std::string source = "const fs = do\n"
+                         "    const .{ readfile, sub } = require(\"./lib\")\n"
+                         "    give .{ readfile, sub }\n"
+                         "end\n"
+                         "const .{ readfile } = require(\"./lib\")\n";
+    check(source);
+
+    auto tokens = getSemanticTokens(workspace.frontend, getMainModule(), getMainSourceModule());
+
+    for (unsigned int line : {1u, 4u})
+    {
+        auto token = getSemanticToken(tokens, wordPosition(source, line, "readfile"));
+        REQUIRE(token);
+        CHECK_EQ(token->tokenType, lsp::SemanticTokenTypes::Function);
+    }
+}
+
+TEST_CASE_FIXTURE(Fixture, "restructured_fields_are_coloured_by_their_values")
+{
+    ScopedFastFlag luwuDestructuring{FFlag::LuwuDestructuring, true};
+    ENABLE_NEW_SOLVER();
+
+    std::string source = "local function bytes() end\n"
+                         "local count = 1\n"
+                         "local t = .{ bytes, count }\n";
+    check(source);
+
+    auto tokens = getSemanticTokens(workspace.frontend, getMainModule(), getMainSourceModule());
+
+    // The key and the value share their location, and only one token may start there
+    for (const char* name : {"bytes", "count"})
+    {
+        auto position = wordPosition(source, 2, name);
+        size_t count = std::count_if(tokens.begin(), tokens.end(),
+            [&](const SemanticToken& token)
+            {
+                return token.start == position;
+            });
+        CHECK_LE(count, 1);
+    }
+
+    auto function = getSemanticToken(tokens, wordPosition(source, 2, "bytes"));
+    REQUIRE(function);
+    CHECK_EQ(function->tokenType, lsp::SemanticTokenTypes::Function);
+}
+
 TEST_SUITE_END();

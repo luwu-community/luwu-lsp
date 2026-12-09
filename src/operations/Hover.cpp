@@ -322,6 +322,43 @@ static bool isStaticMethod(const Luau::AstClassMethod* method)
     return method->function->args.size == 0 || method->function->args.data[0]->name != "self";
 }
 
+// Luwu Traits (rfcs/classes/traits.md): a member's `scoped` and placement as written, `static ` or `inherit(own & traits) `,
+// or "" for neither
+static std::string placementPrefix(
+    Luau::AstClassMemberPlacement placement,
+    const Luau::AstClassInheritPattern* pattern,
+    const std::optional<Luau::Location>& scopedLocation
+)
+{
+    std::string prefix = scopedLocation ? "scoped " : "";
+
+    if (pattern)
+    {
+        prefix += "inherit(";
+        for (size_t i = 0; i < pattern->words.size; i++)
+            prefix += std::string(i > 0 ? " & " : "") + Luau::toString(pattern->words.data[i].word);
+        return prefix + ") ";
+    }
+
+    if (const char* keyword = Luau::toString(placement))
+        prefix += std::string(keyword) + " ";
+    return prefix;
+}
+
+// The type of a class or trait member, from its type, or else from the class or trait value
+static std::optional<Luau::TypeId> classMemberType(Luau::TypeId classType, const char* name)
+{
+    std::vector<PropLookup> propInfo = lookupProp(Luau::follow(classType), name);
+    if (propInfo.empty())
+        if (auto object = Luau::get<Luau::ExternType>(Luau::follow(classType)); object && object->relation)
+            if (auto klass = object->relation->get_if<Luau::Klass>())
+                propInfo = lookupProp(Luau::follow(klass->ty), name);
+
+    if (propInfo.empty() || !propInfo[0].property.readTy)
+        return std::nullopt;
+    return propInfo[0].property.readTy;
+}
+
 // Luwu Traits (rfcs/classes/traits.md): an `implements` or `needs` list as written, `Gun, Item(...), mod.Named`. Trait arguments are elided:
 // they are expressions over the class's parameters, and the hover is about the class's shape.
 static std::string traitRefListText(const Luau::AstArray<Luau::AstClassTraitRef>& refs)
@@ -921,15 +958,23 @@ static std::optional<std::string> buildClassFieldSummary(
             if (!showsPrivate(isPrivate))
                 continue;
 
+            // Luwu Traits (rfcs/classes/traits.md): a field objects don't read is only on the class value's summary
+            const bool onObjects = (Luau::classPlacementBits(*prop) & Luau::AstClassInherit_Objects) != 0;
+            if (!isClassValue && !onObjects)
+                continue;
+
             std::string expectPrefix = prop->expectLocation ? "expect " : "";
             // Luwu Traits (rfcs/classes/traits.md): a final field is const already, and is written `final`
             std::string modifier = prop->finalLocation ? "final " : (prop->isConst ? "const " : "");
-            std::string line = "    " + expectPrefix + visibilityPrefix(isPrivate) + modifier + std::string(prop->name.value) + ": ";
+            std::string line = "    " + expectPrefix + visibilityPrefix(isPrivate) +
+                               placementPrefix(prop->placement, prop->inheritPattern, prop->scopedLocation) + modifier +
+                               std::string(prop->name.value) + ": ";
+            const Luau::ExternType* fieldEt = onObjects ? objectEt : et;
             // Prefer the instantiated type from `et->props` over the AST-resolved type of the
             // annotation, so that generic classes (e.g. `class Box<T> ... end`) show `string`
             // rather than `T` when hovering over a `Box<string>`. See formatMethodLine for the
             // equivalent handling of methods.
-            if (auto it = objectEt->props().find(prop->name.value); it != objectEt->props().end() && it->second.readTy)
+            if (auto it = fieldEt->props().find(prop->name.value); it != fieldEt->props().end() && it->second.readTy)
                 line += Luau::toString(Luau::follow(*it->second.readTy));
             else if (prop->ty)
             {
@@ -942,7 +987,7 @@ static std::optional<std::string> buildClassFieldSummary(
             // A class with the auto-generated POD constructor already lists every field in the
             // header's `Name{ ... }` block, so repeating them below it is pure noise.
             // Luwu Traits (rfcs/classes/traits.md): a trait has no such block, so its fields, expected ones included, are listed here
-            if (isClassValue && !hasPositionalConstructor && !isTrait)
+            if (isClassValue && !hasPositionalConstructor && !isTrait && Luau::isObjectField(*prop))
                 continue;
 
             pushField(line);
@@ -982,7 +1027,8 @@ static std::optional<std::string> buildClassFieldSummary(
         // Luwu Traits (rfcs/classes/traits.md): `expect` leads the member, `final` follows the access specifier, as written in the trait
         std::string expectPrefix = method->expectLocation ? "expect " : "";
         std::string finalPrefix = method->finalLocation ? "final " : "";
-        line = "    " + expectPrefix + visibilityPrefix(isPrivate) + finalPrefix + line;
+        line = "    " + expectPrefix + visibilityPrefix(isPrivate) + finalPrefix +
+               placementPrefix(method->placement, method->inheritPattern, method->scopedLocation) + line;
 
         totalFunctions++;
         functionEntries.emplace_back(std::move(line), isStatic);
@@ -1416,6 +1462,11 @@ std::optional<lsp::Hover> WorkspaceFolder::hoverWithOptions(
             return lsp::Hover{{lsp::MarkupKind::Markdown, *docs}, textDocument->convertLocation(keywordMatch->range)};
     }
 
+    // Luwu Pattern Matching: a pattern's parentheses, braces and commas find the whole `x is P`, whose boolean type says
+    // nothing about the pattern. A name the pattern binds (`message` in `Err(message)`) is hovered like any local.
+    if (node->is<Luau::AstExprMatchPattern>() && !exprOrLocal.getLocal())
+        return std::nullopt;
+
     // Luwu Attributes (rfcs/attributes-for-types-variables-fields-classes.md): an attribute's own docs, the
     // reason a `@deprecated` gives, and what its `use` names.
     if (auto attribute = findAttributeAtPosition(*sourceModule, position))
@@ -1547,6 +1598,7 @@ std::optional<lsp::Hover> WorkspaceFolder::hoverWithOptions(
 
             if (const auto* prop = member.get_if<Luau::AstClassProperty>())
             {
+                classMemberPrefix = *classMemberPrefix + placementPrefix(prop->placement, prop->inheritPattern, prop->scopedLocation);
                 if (prop->isConst)
                     classMemberPrefix = *classMemberPrefix + "const ";
 
@@ -1559,15 +1611,28 @@ std::optional<lsp::Hover> WorkspaceFolder::hoverWithOptions(
                 else if (auto classTypeFun = scope->lookupType(classStat->name->name.value))
                 {
                     // No explicit type annotation was given -- fall back to the class's own
-                    // (inferred) instance type to find this property's inferred type.
-                    if (auto propInfo = lookupProp(classTypeFun->type, prop->name.value); !propInfo.empty())
-                        if (propInfo[0].property.readTy)
-                            type = propInfo[0].property.readTy;
+                    // (inferred) instance type to find this property's inferred type. A field objects
+                    // don't read is on the class value instead.
+                    if (Luau::isObjectField(*prop))
+                    {
+                        if (auto propInfo = lookupProp(classTypeFun->type, prop->name.value); !propInfo.empty())
+                            if (propInfo[0].property.readTy)
+                                type = propInfo[0].property.readTy;
+                    }
+                    else if (auto ty = classMemberType(classTypeFun->type, prop->name.value))
+                        type = *ty;
                 }
+
+                // Luwu Traits (rfcs/classes/traits.md): a field no type has, like a trait's `inherit(traits)` field, still
+                // has its default's type
+                if (!type && prop->defaultValue)
+                    if (auto ty = module->astTypes.find(prop->defaultValue))
+                        type = *ty;
                 documentationLocation = {moduleName, prop->nameLocation};
             }
             else if (const auto* method = member.get_if<Luau::AstClassMethod>())
             {
+                classMemberPrefix = *classMemberPrefix + placementPrefix(method->placement, method->inheritPattern, method->scopedLocation);
                 // Luwu Traits (rfcs/classes/traits.md): an optional expected function is written `f?`
                 classMemberName = std::string(method->functionName.value) + (method->isOptional ? "?" : "");
                 if (auto ty = module->astTypes.find(method->function))
@@ -1576,14 +1641,8 @@ std::optional<lsp::Hover> WorkspaceFolder::hoverWithOptions(
                 {
                     // A declared method is only a signature, so no expression has its type; the class's own
                     // member does. A static is on the class value rather than the instance.
-                    std::vector<PropLookup> propInfo = lookupProp(Luau::follow(classTypeFun->type), method->functionName.value);
-                    if (propInfo.empty())
-                        if (auto object = Luau::get<Luau::ExternType>(Luau::follow(classTypeFun->type)); object && object->relation)
-                            if (auto klass = object->relation->get_if<Luau::Klass>())
-                                propInfo = lookupProp(Luau::follow(klass->ty), method->functionName.value);
-
-                    if (!propInfo.empty() && propInfo[0].property.readTy)
-                        type = propInfo[0].property.readTy;
+                    if (auto ty = classMemberType(classTypeFun->type, method->functionName.value))
+                        type = *ty;
                 }
                 documentationLocation = {moduleName, method->nameLocation};
             }
@@ -2122,6 +2181,14 @@ std::optional<lsp::Hover> WorkspaceFolder::hoverWithOptions(
         std::string moduleLabel;
     };
 
+    // A builtin library's definitions load as `@luau/<name>`: call them Luwu's builtin `<name>` library
+    auto definitionsLabel = [](const std::string& moduleName) -> std::string
+    {
+        if (moduleName.rfind("@luau/", 0) == 0)
+            return "Luwu's builtin " + moduleName.substr(6) + " library";
+        return moduleName + " global definitions";
+    };
+
     auto resolveTypeSource = [&](Luau::TypeId ty) -> std::optional<TypeSource>
     {
         if (auto location = types::getTypeLocation(ty, &fileResolver))
@@ -2140,7 +2207,7 @@ std::optional<lsp::Hover> WorkspaceFolder::hoverWithOptions(
         return TypeSource{
             lsp::Location{document.uri(), lsp::Range{document.convertPosition(definitionLocation->begin),
                                               document.convertPosition(definitionLocation->end)}},
-            *definitionModuleName + " global definitions"};
+            definitionsLabel(*definitionModuleName)};
     };
 
     // A type's name, linked to where it's declared when that's known, and naming the module it's from

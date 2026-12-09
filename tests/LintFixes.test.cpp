@@ -5,6 +5,7 @@
 #include <algorithm>
 
 LUAU_FASTFLAG(DebugLuwuPoperators)
+LUAU_FASTFLAG(DebugLuwuUnicodeText)
 
 namespace
 {
@@ -963,6 +964,33 @@ print(a, b)
     auto fix = applyQuickFix(*this, andOr, "Rewrite all 'a and b or c' as 'if a then b else c'");
     REQUIRE(fix);
     CHECK(fix->text.find("local b = if c then 3 else 4") != std::string::npos);
+}
+
+TEST_CASE_FIXTURE(Fixture, "case_comparison_uses_casefold")
+{
+    ScopedLuwuFlags luwu;
+    ScopedFastFlag unicodeText{FFlag::DebugLuwuUnicodeText, true};
+    ENABLE_NEW_SOLVER();
+
+    std::string source = R"(
+local function same(a: string, b: string)
+    return a:lower() == b:lower()
+end
+local function different(a: string, b: string)
+    return string.upper(a) ~= string.upper(b)
+end
+print(same("a", "b"), different("a", "b"), ("x"):lower())
+)";
+    auto fix = applyQuickFix(*this, source, "Compare with 'casefold'");
+    REQUIRE(fix);
+    CHECK(fix->preferred);
+    CHECK(fix->text.find("return a:casefold() == b:casefold()") != std::string::npos);
+
+    auto all = applyAction(*this, source, "Compare with 'casefold' everywhere in this module", lsp::CodeActionKind::QuickFix);
+    REQUIRE(all);
+    CHECK(all->text.find("return a:casefold() == b:casefold()") != std::string::npos);
+    CHECK(all->text.find("return string.casefold(a) ~= string.casefold(b)") != std::string::npos);
+    CHECK(all->text.find("(\"x\"):lower()") != std::string::npos);
 }
 
 TEST_SUITE_END();

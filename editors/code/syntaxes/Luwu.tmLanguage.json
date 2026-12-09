@@ -42,6 +42,9 @@
       "include": "#declare-function"
     },
     {
+      "include": "#inherit-pattern"
+    },
+    {
       "include": "#expect-function"
     },
     {
@@ -70,6 +73,9 @@
     },
     {
       "include": "#final-declaration"
+    },
+    {
+      "include": "#placement-declaration"
     },
     {
       "include": "#for-loop"
@@ -157,7 +163,7 @@
           ]
         },
         {
-          "match": "(?<![.:])\\b(is)\\s+(?:(not)\\s+)?(string|number|integer|boolean|buffer|vector|table|function|thread|userdata|object|class|trait|bundle|vec|vecdeque|orderedmap)\\b",
+          "match": "(?<![.:])\\b(is)\\s+(?:(not)\\s+)?(string|number|integer|boolean|buffer|vector|table|function|thread|userdata|object|class|trait|bundle|vec|vecdeque|orderedmap|text)\\b",
           "captures": {
             "1": {
               "name": "keyword.control.luwu"
@@ -266,7 +272,7 @@
         },
         {
           "comment": "Luwu match expressions: an alternative after a pattern's `|` (`x is nil | string`, `x is A | geo.B`). Outside a type annotation a single `|` only joins pattern alternatives.",
-          "match": "(?<!\\|)(\\|)(?!\\|)\\s*(string|number|integer|boolean|buffer|vector|table|function|thread|userdata|object|class|trait|bundle|vec|vecdeque|orderedmap)\\b",
+          "match": "(?<!\\|)(\\|)(?!\\|)\\s*(string|number|integer|boolean|buffer|vector|table|function|thread|userdata|object|class|trait|bundle|vec|vecdeque|orderedmap|text)\\b",
           "captures": {
             "1": {
               "name": "keyword.operator.pattern.luwu"
@@ -369,8 +375,8 @@
       ]
     },
     "function-definition": {
-      "comment": "A function definition. Luwu Traits: a trait's function may be `final` after its access specifier -- `public final function on_event(self)`.",
-      "begin": "\\b(?:(export)\\s+)?(?:(public)\\s+|(private)\\s+)?(?:(final)\\s+)?(?:(local)\\s+|(const)\\s+)?(function)\\b(?![,:])",
+      "comment": "A function definition. Luwu Traits: a class or trait function may have `scoped` and a placement (`static`, `shared`, `own` or `inherit(...)`) after its access specifier, then `final` -- `public static final function on_event(self)`.",
+      "begin": "\\b(?:(export)\\s+)?(?:(public)\\s+|(private)\\s+)?((?:(?:scoped|static|shared|own)\\s+|inherit\\s*\\([^)]*\\)\\s*)*)(?:(final)\\s+)?(?:(local)\\s+|(const)\\s+)?(function)\\b(?![,:])",
       "beginCaptures": {
         "1": {
           "name": "storage.modifier.visibility.luwu"
@@ -382,15 +388,22 @@
           "name": "storage.modifier.access.luwu"
         },
         "4": {
-          "name": "storage.modifier.final.luwu"
+          "patterns": [
+            {
+              "include": "#member-placement"
+            }
+          ]
         },
         "5": {
-          "name": "storage.modifier.local.luwu"
+          "name": "storage.modifier.final.luwu"
         },
         "6": {
-          "name": "storage.modifier.const.luwu"
+          "name": "storage.modifier.local.luwu"
         },
         "7": {
+          "name": "storage.modifier.const.luwu"
+        },
+        "8": {
           "name": "keyword.control.luwu"
         }
       },
@@ -458,7 +471,7 @@
           ]
         },
         {
-          "match": "\\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv|__ok)\\b",
+          "match": "\\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv|__ok|__radd|__rsub|__rmul|__rdiv|__ridiv|__rmod|__rpow|__rconcat)\\b",
           "name": "variable.language.metamethod.luwu"
         },
         {
@@ -807,7 +820,7 @@
           ]
         },
         {
-          "match": "\\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv|__ok)\\b",
+          "match": "\\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__iter|__idiv|__ok|__radd|__rsub|__rmul|__rdiv|__ridiv|__rmod|__rpow|__rconcat)\\b",
           "name": "variable.language.metamethod.luwu"
         },
         {
@@ -842,7 +855,7 @@
     },
     "expect-function": {
       "comment": "Luwu Traits: `expect function name(params): Return` -- a function an implementer must provide. A trait may mark a member optional with `?` after its name: `expect function on_click?(self, cb: Callback)`.",
-      "begin": "\\b(expect)\\s+(?:(public|private)\\s+)?(function)\\b",
+      "begin": "\\b(expect(?:\\s+(?:class|trait)\\s+to\\s+implement)?)\\s+(?:(public|private)\\s+)?((?:(?:scoped|static|shared|own)\\s+|inherit\\s*\\([^)]*\\)\\s*)*)(function)\\b",
       "beginCaptures": {
         "1": {
           "name": "storage.modifier.signature.luwu"
@@ -851,6 +864,13 @@
           "name": "storage.modifier.access.luwu"
         },
         "3": {
+          "patterns": [
+            {
+              "include": "#member-placement"
+            }
+          ]
+        },
+        "4": {
           "name": "keyword.control.luwu"
         }
       },
@@ -874,9 +894,36 @@
         }
       }
     },
+    "inherit-pattern": {
+      "comment": "Luwu Traits: `inherit(own & classes)` -- a member's placement, as the readers it has. Only before a member on the same line: `inherit(x)` anywhere else is a call.",
+      "match": "(?<![^.]\\.|:)\\b(inherit)\\s*(\\()([^()\\n]*)(\\))(?=[ \\t]*[@a-zA-Z_])",
+      "captures": {
+        "1": {
+          "name": "storage.modifier.placement.luwu"
+        },
+        "2": {
+          "name": "punctuation.parenthesis.begin.luwu"
+        },
+        "3": {
+          "patterns": [
+            {
+              "match": "\\b(?:own|classes|objects|traits)\\b",
+              "name": "storage.modifier.placement.luwu"
+            },
+            {
+              "match": "&",
+              "name": "keyword.operator.luwu"
+            }
+          ]
+        },
+        "4": {
+          "name": "punctuation.parenthesis.end.luwu"
+        }
+      }
+    },
     "expect-variable": {
       "comment": "Luwu Traits: `expect name: Type` -- a field a trait requires of its implementers, which may carry the access specifier and `const` of the field (`expect private const id: string`). The type is optional: `expect cat` means `expect cat: any`.",
-      "match": "(?<![^.]\\.|:)\\b(expect)\\s+(?:(public|private)\\s+)?(?:(const)\\s+)?(?!(?:function|extern|class)\\b)([a-zA-Z_][a-zA-Z0-9_]*)\\b(?=\\s*(?::|;|--|$))",
+      "match": "(?<![^.]\\.|:)\\b(expect(?:\\s+(?:class|trait)\\s+to\\s+implement)?)\\s+(?:(public|private)\\s+)?((?:(?:scoped|static|shared|own)\\s+|inherit\\s*\\([^)]*\\)\\s*)*)(?:(const)\\s+)?(?!(?:function|extern|class)\\b)([a-zA-Z_][a-zA-Z0-9_]*)\\b(?=\\s*(?::|;|--|$))",
       "captures": {
         "1": {
           "name": "storage.modifier.signature.luwu"
@@ -885,16 +932,23 @@
           "name": "storage.modifier.access.luwu"
         },
         "3": {
-          "name": "storage.modifier.const.luwu"
+          "patterns": [
+            {
+              "include": "#member-placement"
+            }
+          ]
         },
         "4": {
+          "name": "storage.modifier.const.luwu"
+        },
+        "5": {
           "name": "variable.other.readwrite.luwu"
         }
       }
     },
     "class-declaration": {
-      "comment": "A class declaration. Luwu Declare Statements: `declare class Name` declares a class that exists at runtime without its implementation (an embedder's class, say), and `class type Name` declares its type alone. Either may be exported.",
-      "begin": "(?<![^.]\\.|:)\\b(?:(export)\\s+)?(?:(declare)\\s+)?(class)\\s+(?:(type)\\s+)?(?:([\\w]+))\\b",
+      "comment": "A class declaration. Luwu Declare Statements: `declare class Name` declares a class that exists at runtime without its implementation (an embedder's class, say), and `class type Name` declares its type alone. Either may be exported. Luwu Symbols: `symbol Name(field: T)` and `symbol class Name` have the same header.",
+      "begin": "(?<![^.]\\.|:)\\b(?:(export)\\s+)?(?:(declare)\\s+)?(?:(symbol)\\s+(?=class\\b))?(class|symbol)\\s+(?:(type)\\s+)?(?:([\\w]+))\\b",
       "beginCaptures": {
         "1": {
           "name": "storage.modifier.visibility.luwu"
@@ -909,6 +963,9 @@
           "name": "keyword.control.luwu"
         },
         "5": {
+          "name": "keyword.control.luwu"
+        },
+        "6": {
           "name": "entity.name.type.luwu"
         }
       },
@@ -1483,16 +1540,23 @@
       ]
     },
     "public-declaration": {
-      "begin": "\\b(public)\\b(?:\\s+(final)\\b)?(?:\\s+(const)\\b)?",
+      "begin": "\\b(public)\\b((?:\\s+(?:scoped|static|shared|own)\\b|\\s+inherit\\s*\\([^)]*\\))*)(?:\\s+(final)\\b)?(?:\\s+(const)\\b)?",
       "end": "(?=\\s*[=;])|^(?!\\s*[|&])",
       "beginCaptures": {
         "1": {
           "name": "storage.modifier.access.luwu"
         },
         "2": {
-          "name": "storage.modifier.final.luwu"
+          "patterns": [
+            {
+              "include": "#member-placement"
+            }
+          ]
         },
         "3": {
+          "name": "storage.modifier.final.luwu"
+        },
+        "4": {
           "name": "storage.modifier.const.luwu"
         }
       },
@@ -1528,16 +1592,23 @@
       ]
     },
     "private-declaration": {
-      "begin": "\\b(private)\\b(?:\\s+(final)\\b)?(?:\\s+(const)\\b)?",
+      "begin": "\\b(private)\\b((?:\\s+(?:scoped|static|shared|own)\\b|\\s+inherit\\s*\\([^)]*\\))*)(?:\\s+(final)\\b)?(?:\\s+(const)\\b)?",
       "end": "(?=\\s*[=;])|^(?!\\s*[|&])",
       "beginCaptures": {
         "1": {
           "name": "storage.modifier.access.luwu"
         },
         "2": {
-          "name": "storage.modifier.final.luwu"
+          "patterns": [
+            {
+              "include": "#member-placement"
+            }
+          ]
         },
         "3": {
+          "name": "storage.modifier.final.luwu"
+        },
+        "4": {
           "name": "storage.modifier.const.luwu"
         }
       },
@@ -1804,7 +1875,7 @@
         },
         {
           "name": "variable.language.metamethod.luwu",
-          "match": "(?<=[^.]\\.|:)\\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__ok)\\b"
+          "match": "(?<=[^.]\\.|:)\\b(__add|__call|__concat|__div|__eq|__index|__le|__len|__lt|__metatable|__mod|__mode|__mul|__newindex|__pow|__sub|__tostring|__unm|__ok|__radd|__rsub|__rmul|__rdiv|__ridiv|__rmod|__rpow|__rconcat)\\b"
         },
         {
           "name": "keyword.other.unit.luwu",
@@ -2799,6 +2870,69 @@
         {
           "name": "variable.other.readwrite.luwu",
           "match": "\\b([a-zA-Z_][a-zA-Z0-9_]*)\\b"
+        }
+      ]
+    },
+    "placement-declaration": {
+      "comment": "Luwu Traits: a class or trait field with `scoped` or a placement (`static`, `shared`, `own` or `inherit(...)`) and no access specifier -- `static zero = 0`. Only modifiers when a field name follows them, so the words still work as ordinary names.",
+      "begin": "(?<![.:])\\b((?:(?:scoped|static|shared|own)\\b\\s*|inherit\\s*\\([^)]*\\)\\s*)+)(?:(final)\\s+)?(?:(const)\\s+)?(?=(?!(?:and|or|not|then|do|end|else|elseif|in|until|function|is|implements)\\b)[a-zA-Z_])",
+      "beginCaptures": {
+        "1": {
+          "patterns": [
+            {
+              "include": "#member-placement"
+            }
+          ]
+        },
+        "2": {
+          "name": "storage.modifier.final.luwu"
+        },
+        "3": {
+          "name": "storage.modifier.const.luwu"
+        }
+      },
+      "end": "(?=\\s*[=;])|^(?!\\s*[|&])",
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#attribute"
+        },
+        {
+          "begin": "(:)",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.operator.type.luwu"
+            }
+          },
+          "end": "(?=\\s*[=;,])|^(?!\\s*[|&])",
+          "patterns": [
+            {
+              "include": "#type_literal"
+            }
+          ]
+        },
+        {
+          "name": "variable.other.constant.luwu",
+          "match": "\\b([A-Z_][A-Z0-9_]*)\\b"
+        },
+        {
+          "name": "variable.other.readwrite.luwu",
+          "match": "\\b([a-zA-Z_][a-zA-Z0-9_]*)\\b"
+        }
+      ]
+    },
+    "member-placement": {
+      "comment": "Luwu Traits: `scoped` and a member's placement -- `static`, `shared`, `own`, or `inherit(...)` with the values that read the member joined by `&` (`inherit(own & classes)`).",
+      "patterns": [
+        {
+          "match": "\\b(?:scoped|static|shared|own|inherit|classes|objects|traits)\\b",
+          "name": "storage.modifier.placement.luwu"
+        },
+        {
+          "match": "&",
+          "name": "keyword.operator.placement.luwu"
         }
       ]
     }

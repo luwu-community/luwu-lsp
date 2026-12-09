@@ -411,6 +411,18 @@ std::vector<Luau::LanguageServer::Destructure::ImportCandidate> WorkspaceFolder:
 
     size_t hotCommentsLineNumber = AutoImports::computeHotCommentsLineNumber(sourceModule);
 
+    // A module that's dirty can still point into the old types of a module it requires, which a recheck freed. Only checked
+    // modules are read.
+    auto checkedModule = [&](const Luau::ModuleName& name) -> Luau::ModulePtr
+    {
+        for (bool forAutocomplete : {false, true})
+        {
+            if (auto found = getModule(name, forAutocomplete); found && !frontend.isDirty(name, forAutocomplete))
+                return found;
+        }
+        return nullptr;
+    };
+
     std::vector<Destructure::UnimportedModule> unimported;
     if (config.completion.imports.suggestRequires)
     {
@@ -430,9 +442,7 @@ std::vector<Luau::LanguageServer::Destructure::ImportCandidate> WorkspaceFolder:
 
         for (const auto& require : AutoImports::computeAllStringRequires(ctx))
         {
-            auto required = getModule(require.moduleName);
-            if (!required)
-                required = getModule(require.moduleName, /* forAutocomplete: */ true);
+            auto required = checkedModule(require.moduleName);
             if (!required)
                 continue;
 
@@ -442,6 +452,7 @@ std::vector<Luau::LanguageServer::Destructure::ImportCandidate> WorkspaceFolder:
                 require.edit.range,
                 !require.edit.newText.empty() && require.edit.newText.front() == '\n',
                 config.completion.imports.useConst,
+                required,
             });
         }
     }
@@ -454,7 +465,7 @@ std::vector<Luau::LanguageServer::Destructure::ImportCandidate> WorkspaceFolder:
             return nullptr;
         for (const auto& [requiredName, requireLocation] : node->second->requireLocations)
             if (requireLocation == location)
-                return getModule(requiredName) ? getModule(requiredName) : getModule(requiredName, /* forAutocomplete: */ true);
+                return checkedModule(requiredName);
         return nullptr;
     };
 

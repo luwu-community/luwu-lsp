@@ -549,7 +549,10 @@ struct SemanticTokensVisitor : public Luau::AstVisitor
     {
         for (const auto& item : tbl->items)
         {
-            if (item.kind == Luau::AstExprTable::Item::Kind::Record)
+            // Luwu Destructuring: in `.{ bytes }` the key and the value are the same name, and visiting the value
+            // already colours it
+            bool restructured = item.key && item.key->location == item.value->location;
+            if (item.kind == Luau::AstExprTable::Item::Kind::Record && !restructured)
             {
                 if (auto ty = module->astTypes.find(item.value))
                 {

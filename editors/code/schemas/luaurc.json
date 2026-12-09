@@ -158,7 +158,10 @@
                 "UncaughtErrors": { "type": "boolean" },
                 "ErrorStrings": { "type": "boolean" },
                 "Todo": { "type": "boolean" },
+                "LuaIntegerUse": { "type": "boolean" },
                 "UnneededPlaceholder": { "type": "boolean" },
+                "PlacementKeyword": { "type": "boolean" },
+                "UnprovenInteger": { "type": "boolean" },
                 "ArmPositionRead": { "type": "boolean" },
                 "MatchTry": { "type": "boolean" },
                 "MatchTryField": { "type": "boolean" }

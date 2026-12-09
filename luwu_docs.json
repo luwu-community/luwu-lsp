@@ -1,4 +1,523 @@
 {
+  "@luau/global/Error": {
+    "documentation": "The builtin error variants. Raise one with `error(...)` and catch it with `try`.\n\nMost variants take an `Error.Context` first. The context says which function failed, which argument\nwas wrong and what its value was. The variant turns that into a readable message:\n\n```luwu\nconst size = Error.Context {\n    functionname = \"fs.size\",\n    argument = \"count\",\n    value = count,\n    label = \"bytes\",\n}\nif count < 0 then\n    error(Error.Negative(size))\nend\n-- fs.size: expected 'count' to be zero or positive, but got a negative number: -3 bytes\n```\n\n`try` gives you the variant itself to match with `is` patterns. `pcall` gives you its message as a string.\n",
+    "keys": {
+      "AlreadyExists": "@luau/global/Error.AlreadyExists",
+      "AssertionFailed": "@luau/global/Error.AssertionFailed",
+      "CannotBeParsed": "@luau/global/Error.CannotBeParsed",
+      "Context": "@luau/global/Error.Context",
+      "DivisionByZero": "@luau/global/Error.DivisionByZero",
+      "Infinite": "@luau/global/Error.Infinite",
+      "InvalidArgument": "@luau/global/Error.InvalidArgument",
+      "InvalidKey": "@luau/global/Error.InvalidKey",
+      "InvalidOperation": "@luau/global/Error.InvalidOperation",
+      "InvalidState": "@luau/global/Error.InvalidState",
+      "MissingMember": "@luau/global/Error.MissingMember",
+      "NaN": "@luau/global/Error.NaN",
+      "Negative": "@luau/global/Error.Negative",
+      "NotCallable": "@luau/global/Error.NotCallable",
+      "NotFound": "@luau/global/Error.NotFound",
+      "NotIndexable": "@luau/global/Error.NotIndexable",
+      "NotYieldable": "@luau/global/Error.NotYieldable",
+      "OutOfRange": "@luau/global/Error.OutOfRange",
+      "Overflow": "@luau/global/Error.Overflow",
+      "PermissionDenied": "@luau/global/Error.PermissionDenied",
+      "Positive": "@luau/global/Error.Positive",
+      "ReadOnly": "@luau/global/Error.ReadOnly",
+      "Runtime": "@luau/global/Error.Runtime",
+      "StackOverflow": "@luau/global/Error.StackOverflow",
+      "TimedOut": "@luau/global/Error.TimedOut",
+      "Underflow": "@luau/global/Error.Underflow",
+      "UnexpectedFloat": "@luau/global/Error.UnexpectedFloat",
+      "UnexpectedType": "@luau/global/Error.UnexpectedType",
+      "Unimplemented": "@luau/global/Error.Unimplemented",
+      "Unreachable": "@luau/global/Error.Unreachable",
+      "Unsupported": "@luau/global/Error.Unsupported"
+    }
+  },
+  "@luau/global/Error.AlreadyExists": {
+    "documentation": "Raised when something you're creating is already there, like a file or a key. The context's\nvalue names it.\n\n```luwu\nerror(Error.AlreadyExists(Error.Context { value = path }))\n-- \"b.txt\" already exists\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.AlreadyExists/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.AlreadyExists/params/1",
+        "name": "message"
+      }
+    ]
+  },
+  "@luau/global/Error.AlreadyExists/params/0": {
+    "documentation": "The function, with what already exists as its value."
+  },
+  "@luau/global/Error.AlreadyExists/params/1": {
+    "documentation": "More detail. It follows a colon in the message."
+  },
+  "@luau/global/Error.AssertionFailed": {
+    "documentation": "Raised by an `assert` that fails. `message` is the message you passed to `assert`, or `nil`.",
+    "params": {}
+  },
+  "@luau/global/Error.CannotBeParsed": {
+    "documentation": "Raised when text can't be parsed. The context's value is the text.\n\n```luwu\nerror(Error.CannotBeParsed(context, \"expected an integer such as 42\"))\n-- couldn't parse \"abc\": expected an integer such as 42\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.CannotBeParsed/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.CannotBeParsed/params/1",
+        "name": "message"
+      }
+    ]
+  },
+  "@luau/global/Error.CannotBeParsed/params/0": {
+    "documentation": "The function, with the text that couldn't be parsed as its value."
+  },
+  "@luau/global/Error.CannotBeParsed/params/1": {
+    "documentation": "What the text should look like. It follows a colon in the message."
+  },
+  "@luau/global/Error.Context": {
+    "documentation": "What an error is about. Pass it as the first argument of a variant.\n\nYou can build one context before several checks and pass it to whichever variant you raise:\n\n```luwu\nconst size = Error.Context {\n    functionname = \"fs.size\",\n    argument = \"count\",\n    value = n,\n    label = \"bytes\",\n}\nif n ~= n then\n    error(Error.NaN(size))\nelseif n < 0 then\n    error(Error.Negative(size))\nend\n```\n\nEvery field is optional:\n\n- `functionname` starts the message: `fs.size: ...`.\n- `argument` names the argument: `\"count\"`, a position like `2`, or both as `.(\"count\", 2)`.\n- `value` is the value the error is about.\n- `label` follows the value in the message. With `label = \"bytes\"`, `-3` reads as `-3 bytes`.\n",
+    "params": {}
+  },
+  "@luau/global/Error.DivisionByZero": {
+    "documentation": "Raised when an integer is divided by zero. A context with a value names the number being divided.\n\n```luwu\nerror(Error.DivisionByZero(Error.Context { functionname = \"ratio\", value = 5 }))\n-- ratio: attempt to divide 5 by zero\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.DivisionByZero/params/0",
+        "name": "context"
+      }
+    ]
+  },
+  "@luau/global/Error.DivisionByZero/params/0": {
+    "documentation": "The function, with the number being divided as its value."
+  },
+  "@luau/global/Error.Infinite": {
+    "documentation": "Raised when a number is `math.huge` or `-math.huge` where the function needs a finite one.\n\n```luwu\nerror(Error.Infinite(context))\n-- f: expected 'x' to be finite, but got an infinite number: inf\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.Infinite/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.Infinite/params/1",
+        "name": "expected"
+      }
+    ]
+  },
+  "@luau/global/Error.Infinite/params/0": {
+    "documentation": "The function, argument and value the error is about."
+  },
+  "@luau/global/Error.Infinite/params/1": {
+    "documentation": "Replaces \"finite\" in the message."
+  },
+  "@luau/global/Error.InvalidArgument": {
+    "documentation": "Raised when an argument has a value the function can't use.\n\nThe message says what the argument should be and what it got instead:\n\n```luwu\nerror(Error.InvalidArgument(size, \"a count of bytes\", \"NaN\"))\n-- fs.size: expected 'count' to be a count of bytes, but got NaN: nan\n```\n\nStart `expected` with a verb when \"to be\" doesn't fit the sentence:\n\n- `\"to contain a cat\"` reads `expected 'message' to contain a cat`.\n- `\"be about cats\"` reads `expected 'message' to be about cats`.\n\nA `reason` that starts with \"got\" replaces the \"got\" in front of it. When the context only knows\nthe argument's position, the message reads like the standard library's:\n`invalid argument #2 to 'rep' (invalid size)`.\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.InvalidArgument/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.InvalidArgument/params/1",
+        "name": "expected"
+      },
+      {
+        "documentation": "@luau/global/Error.InvalidArgument/params/2",
+        "name": "reason"
+      }
+    ]
+  },
+  "@luau/global/Error.InvalidArgument/params/0": {
+    "documentation": "The function, argument and value the error is about."
+  },
+  "@luau/global/Error.InvalidArgument/params/1": {
+    "documentation": "What the argument should be, like `\"a count of bytes\"`. Without it, the message says \"valid\"."
+  },
+  "@luau/global/Error.InvalidArgument/params/2": {
+    "documentation": "What the argument is instead, like `\"NaN\"`. The value follows it in the message."
+  },
+  "@luau/global/Error.InvalidKey": {
+    "documentation": "Raised when a table key is `nil` or NaN. `indexed` is the table and `key` is the key.",
+    "params": {}
+  },
+  "@luau/global/Error.InvalidOperation": {
+    "documentation": "Raised when an operator gets a value it can't work with, like `nil + 1` or `#5`.\n\n`attempt to perform arithmetic (add) on nil and number`\n\n`operator` names the operation. `left` and `right` are the operands.\n",
+    "params": {}
+  },
+  "@luau/global/Error.InvalidState": {
+    "documentation": "Raised when an object can't do something in its current state, like read from a closed stream.\n\n```luwu\nerror(Error.InvalidState(Error.Context { functionname = \"stream.read\" }, \"closed\"))\n-- stream.read: invalid state: closed\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.InvalidState/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.InvalidState/params/1",
+        "name": "message"
+      }
+    ]
+  },
+  "@luau/global/Error.InvalidState/params/0": {
+    "documentation": "The function the error is about, or `nil`."
+  },
+  "@luau/global/Error.InvalidState/params/1": {
+    "documentation": "What the state is. It follows a colon in the message."
+  },
+  "@luau/global/Error.MissingMember": {
+    "documentation": "Raised when an object's class has no member named `name`. `object` is the object.",
+    "params": {}
+  },
+  "@luau/global/Error.NaN": {
+    "documentation": "Raised when a number is NaN where the function needs a real number.\n\n```luwu\nerror(Error.NaN(context))\n-- f: expected 'x' to be a number, but got NaN\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.NaN/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.NaN/params/1",
+        "name": "expected"
+      }
+    ]
+  },
+  "@luau/global/Error.NaN/params/0": {
+    "documentation": "The function, argument and value the error is about."
+  },
+  "@luau/global/Error.NaN/params/1": {
+    "documentation": "Replaces \"a number\" in the message."
+  },
+  "@luau/global/Error.Negative": {
+    "documentation": "Raised when a number is negative where the function needs zero or more.\n\n```luwu\nerror(Error.Negative(context))\n-- fs.size: expected 'count' to be zero or positive, but got a negative number: -3 bytes\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.Negative/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.Negative/params/1",
+        "name": "expected"
+      }
+    ]
+  },
+  "@luau/global/Error.Negative/params/0": {
+    "documentation": "The function, argument and value the error is about."
+  },
+  "@luau/global/Error.Negative/params/1": {
+    "documentation": "Replaces \"zero or positive\" in the message."
+  },
+  "@luau/global/Error.NotCallable": {
+    "documentation": "Raised when you call a value that isn't a function.\n\n`attempt to call a nil value (field 'run')`\n\n`name` and `kind` say how the code reached the value, when the VM knows. `called` is the value.\n",
+    "params": {}
+  },
+  "@luau/global/Error.NotFound": {
+    "documentation": "Raised when something you looked up doesn't exist, like a file or a key. The context's value\nnames what's missing.\n\n```luwu\nerror(Error.NotFound(Error.Context { functionname = \"fs.read\", value = path }, \"deleted\"))\n-- fs.read: \"a.txt\" was not found: deleted\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.NotFound/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.NotFound/params/1",
+        "name": "message"
+      }
+    ]
+  },
+  "@luau/global/Error.NotFound/params/0": {
+    "documentation": "The function, with what was missing as its value."
+  },
+  "@luau/global/Error.NotFound/params/1": {
+    "documentation": "More detail. It follows a colon in the message."
+  },
+  "@luau/global/Error.NotIndexable": {
+    "documentation": "Raised when you index a value that can't be indexed, like `nil`.\n\n`attempt to index nil (local 't') with 'meow'`\n\n`name` and `kind` say how the code reached the value, when the VM knows (`\"t\"`, `\"Local\"`).\n`indexed` is the value and `index` is the key.\n",
+    "params": {}
+  },
+  "@luau/global/Error.NotYieldable": {
+    "documentation": "Raised when a coroutine tries to yield across a C function call or a metamethod.",
+    "params": {}
+  },
+  "@luau/global/Error.OutOfRange": {
+    "documentation": "Raised when a value is outside its bounds, like an index past the end of a list.\n\n```luwu\nerror(Error.OutOfRange(context, 1, #list))\n-- expected 'index' to be between 1 and 3, but got 10\n```\n\nWith only `min`, the message says \"at least 1\". With only `max`, it says \"at most 3\".\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.OutOfRange/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.OutOfRange/params/1",
+        "name": "min"
+      },
+      {
+        "documentation": "@luau/global/Error.OutOfRange/params/2",
+        "name": "max"
+      }
+    ]
+  },
+  "@luau/global/Error.OutOfRange/params/0": {
+    "documentation": "The function, argument and value the error is about."
+  },
+  "@luau/global/Error.OutOfRange/params/1": {
+    "documentation": "The smallest value allowed."
+  },
+  "@luau/global/Error.OutOfRange/params/2": {
+    "documentation": "The largest value allowed."
+  },
+  "@luau/global/Error.Overflow": {
+    "documentation": "Raised when a value is too large for what has to hold it, like `300` for a `u8`.\n\n```luwu\nerror(Error.Overflow(context, \"u8\"))\n-- 300 is too large for u8\n```\n\nWhen the value is too large to build at all, the message starts with \"the result\".\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.Overflow/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.Overflow/params/1",
+        "name": "info"
+      }
+    ]
+  },
+  "@luau/global/Error.Overflow/params/0": {
+    "documentation": "The function, argument and value the error is about."
+  },
+  "@luau/global/Error.Overflow/params/1": {
+    "documentation": "What the value didn't fit in. The integer library passes the `integer.Mode`."
+  },
+  "@luau/global/Error.PermissionDenied": {
+    "documentation": "Raised when the program isn't allowed to do something, like read a protected file.\n\n```luwu\nerror(Error.PermissionDenied(Error.Context { value = \"/root\" }))\n-- permission denied for \"/root\"\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.PermissionDenied/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.PermissionDenied/params/1",
+        "name": "message"
+      }
+    ]
+  },
+  "@luau/global/Error.PermissionDenied/params/0": {
+    "documentation": "The function, with what it couldn't access as its value."
+  },
+  "@luau/global/Error.PermissionDenied/params/1": {
+    "documentation": "More detail. It follows a colon in the message."
+  },
+  "@luau/global/Error.Positive": {
+    "documentation": "Raised when a number is positive where the function needs zero or less.\n\n```luwu\nerror(Error.Positive(context))\n-- expected 'offset' to be zero or negative, but got a positive number: 3\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.Positive/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.Positive/params/1",
+        "name": "expected"
+      }
+    ]
+  },
+  "@luau/global/Error.Positive/params/0": {
+    "documentation": "The function, argument and value the error is about."
+  },
+  "@luau/global/Error.Positive/params/1": {
+    "documentation": "Replaces \"zero or negative\" in the message."
+  },
+  "@luau/global/Error.ReadOnly": {
+    "documentation": "Raised when you write to a frozen table or to a `const` field. `target` is what you wrote to.",
+    "params": {}
+  },
+  "@luau/global/Error.Runtime": {
+    "documentation": "A runtime error that has no specific variant yet. `message` holds the error's text and `kind` sorts\nit as `\"Type\"`, `\"Member\"`, `\"Library\"` or `\"Other\"`.\n",
+    "params": {}
+  },
+  "@luau/global/Error.StackOverflow": {
+    "documentation": "Raised when the call stack runs out of room.",
+    "params": {}
+  },
+  "@luau/global/Error.TimedOut": {
+    "documentation": "Raised when a wait or a request takes longer than it was allowed to.\n\n```luwu\nerror(Error.TimedOut(nil, \"no reply after 5 seconds\"))\n-- timed out: no reply after 5 seconds\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.TimedOut/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.TimedOut/params/1",
+        "name": "message"
+      }
+    ]
+  },
+  "@luau/global/Error.TimedOut/params/0": {
+    "documentation": "The function the error is about, or `nil`."
+  },
+  "@luau/global/Error.TimedOut/params/1": {
+    "documentation": "More detail. It follows a colon in the message."
+  },
+  "@luau/global/Error.Underflow": {
+    "documentation": "Raised when a value is too small for what has to hold it, like `-1` for a `u64`.\n\n```luwu\nerror(Error.Underflow(context, \"u64\"))\n-- -1 is too small for u64\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.Underflow/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.Underflow/params/1",
+        "name": "info"
+      }
+    ]
+  },
+  "@luau/global/Error.Underflow/params/0": {
+    "documentation": "The function, argument and value the error is about."
+  },
+  "@luau/global/Error.Underflow/params/1": {
+    "documentation": "What the value didn't fit in. The integer library passes the `integer.Mode`."
+  },
+  "@luau/global/Error.UnexpectedFloat": {
+    "documentation": "Raised when a number has to be whole but has a fractional part. `integer.cast(1.5)` raises it.\n\n```luwu\nerror(Error.UnexpectedFloat(context))\n-- expected 'n' to be a whole number, but got a non-whole number: 1.5\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.UnexpectedFloat/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.UnexpectedFloat/params/1",
+        "name": "expected"
+      }
+    ]
+  },
+  "@luau/global/Error.UnexpectedFloat/params/0": {
+    "documentation": "The function, argument and value the error is about."
+  },
+  "@luau/global/Error.UnexpectedFloat/params/1": {
+    "documentation": "Replaces \"a whole number\" in the message."
+  },
+  "@luau/global/Error.UnexpectedType": {
+    "documentation": "Raised when a value has the wrong type.\n\n```luwu\nerror(Error.UnexpectedType(context, \"string\"))\n-- f: expected 'name' to be a string, but got a number\n```\n\nThe standard library raises it for a bad argument as `invalid argument #2 to 'rep' (number\nexpected, got table)`. A missing argument says `missing argument` instead.\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.UnexpectedType/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.UnexpectedType/params/1",
+        "name": "expected"
+      }
+    ]
+  },
+  "@luau/global/Error.UnexpectedType/params/0": {
+    "documentation": "The function, argument and value the error is about."
+  },
+  "@luau/global/Error.UnexpectedType/params/1": {
+    "documentation": "The type the value should have, like `\"string\"`."
+  },
+  "@luau/global/Error.Unimplemented": {
+    "documentation": "Raised for code that isn't written yet. `todo(message)` raises it for you.\n\n```luwu\ntodo(\"parse octal\")\n-- not implemented yet: parse octal\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.Unimplemented/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.Unimplemented/params/1",
+        "name": "message"
+      }
+    ]
+  },
+  "@luau/global/Error.Unimplemented/params/0": {
+    "documentation": "The function the error is about, or `nil`."
+  },
+  "@luau/global/Error.Unimplemented/params/1": {
+    "documentation": "What's missing. It follows a colon in the message."
+  },
+  "@luau/global/Error.Unreachable": {
+    "documentation": "Raised when code that should never run does. `unreachable(message, invariants)` raises it for you.\n\n```luwu\nunreachable(\"n is checked by the caller\", { n = n })\n-- reached code that should be unreachable: n is checked by the caller\n-- invariants:\n--     \"n\" = -1\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.Unreachable/params/0",
+        "name": "message"
+      },
+      {
+        "documentation": "@luau/global/Error.Unreachable/params/1",
+        "name": "invariants"
+      }
+    ]
+  },
+  "@luau/global/Error.Unreachable/params/0": {
+    "documentation": "Why the code can't be reached."
+  },
+  "@luau/global/Error.Unreachable/params/1": {
+    "documentation": "The values the code relied on. The message lists them one per line."
+  },
+  "@luau/global/Error.Unsupported": {
+    "documentation": "Raised when an operation isn't supported here, like on this platform or for this type.\n\n```luwu\nerror(Error.Unsupported(nil, \"on wasm\"))\n-- not supported: on wasm\n```\n",
+    "params": [
+      {
+        "documentation": "@luau/global/Error.Unsupported/params/0",
+        "name": "context"
+      },
+      {
+        "documentation": "@luau/global/Error.Unsupported/params/1",
+        "name": "message"
+      }
+    ]
+  },
+  "@luau/global/Error.Unsupported/params/0": {
+    "documentation": "The function the error is about, or `nil`."
+  },
+  "@luau/global/Error.Unsupported/params/1": {
+    "documentation": "What isn't supported. It follows a colon in the message."
+  },
+  "@luau/global/buffer.readinteger": {
+    "documentation": "Reads an integer of `mode` at `offset`, little-endian, in as many bytes as the mode takes.\n\nUnlike `buffer.readu32`, it returns an integer that holds a `u64` exactly. Use `bswap` to read a format\nthat stores values big-endian:\n\n```luwu\nconst width = buffer.readinteger(png, 16, integer.u32):bswap()\n```\n\n`integer.dynamic` has no fixed width and raises an error.\n",
+    "params": [
+      {
+        "documentation": "@luau/global/buffer.readinteger/params/0",
+        "name": "b"
+      },
+      {
+        "documentation": "@luau/global/buffer.readinteger/params/1",
+        "name": "offset"
+      },
+      {
+        "documentation": "@luau/global/buffer.readinteger/params/2",
+        "name": "mode"
+      }
+    ]
+  },
+  "@luau/global/buffer.readinteger/params/0": {
+    "documentation": "The buffer to read from."
+  },
+  "@luau/global/buffer.readinteger/params/1": {
+    "documentation": "The byte offset of the integer's first byte."
+  },
+  "@luau/global/buffer.readinteger/params/2": {
+    "documentation": "The mode to read, like `integer.u32`."
+  },
+  "@luau/global/buffer.writeinteger": {
+    "documentation": "Writes `value` at `offset`, little-endian, in as many bytes as its mode takes: one for a `u8`, eight for a\n`u64`.\n\n```luwu\nbuffer.writeinteger(record, 0, 1148720829839826945u64)\n```\n\nCast an `int` to a sized mode before writing it. Writing an `int` raises an error.\n",
+    "params": [
+      {
+        "documentation": "@luau/global/buffer.writeinteger/params/0",
+        "name": "b"
+      },
+      {
+        "documentation": "@luau/global/buffer.writeinteger/params/1",
+        "name": "offset"
+      },
+      {
+        "documentation": "@luau/global/buffer.writeinteger/params/2",
+        "name": "value"
+      }
+    ]
+  },
+  "@luau/global/buffer.writeinteger/params/0": {
+    "documentation": "The buffer to write to."
+  },
+  "@luau/global/buffer.writeinteger/params/1": {
+    "documentation": "The byte offset of the integer's first byte."
+  },
+  "@luau/global/buffer.writeinteger/params/2": {
+    "documentation": "An integer of a sized mode."
+  },
   "@luau/global/class": {
     "documentation": "Refinement and runtime reflection of Luwu classes and objects.",
     "keys": {
@@ -116,6 +635,251 @@
   },
   "@luau/global/class.of/returns/0": {
     "documentation": "If `o` is an object, then the object's class. Returns `nil` if `o` is not an object."
+  },
+  "@luau/global/integer": {
+    "documentation": "Whole numbers that never round. A `number` is only exact up to 2^53, and integers hold IDs, money, hashes\nand bit flags of any size exactly.\n\nEvery integer has a mode that you write as a suffix:\n\n- An `int` like `7int` grows into a bigint when it needs to. Use it when a result has to be right.\n- A sized integer (`u8`, `i8`, `u16`, `i16`, `u32`, `i32`, `u64`, `i64`) like `255u8` wraps around at its\n  width like C and Rust integers do.\n\nOperators work on two integers of one mode. Mixing modes, or an integer and a number, raises an error.\nConvert with `integer.cast`, a mode call like `integer.u8(n)`, or `integer.tonumber`.\n\n```luwu\nconst id = 1148720829839826945u64\nconst created_ms = id:rshift(22int) + 1_420_070_400_000u64\nconst size = integer.cast(\"4096\", integer.u32)\n```\n\nMost functions here are also methods on integers: `integer.sadd(a, b)` is the same as `a:sadd(b)`.\n\nSee [Integers](https://luwu.org/luwu-for-luau-users/integers.html).\n",
+    "keys": {
+      "Mode": "@luau/global/integer.Mode",
+      "abs": "@luau/global/integer.abs",
+      "band": "@luau/global/integer.band",
+      "bnot": "@luau/global/integer.bnot",
+      "bor": "@luau/global/integer.bor",
+      "bswap": "@luau/global/integer.bswap",
+      "btest": "@luau/global/integer.btest",
+      "bxor": "@luau/global/integer.bxor",
+      "cadd": "@luau/global/integer.cadd",
+      "cast": "@luau/global/integer.cast",
+      "cdiv": "@luau/global/integer.cdiv",
+      "clamp": "@luau/global/integer.clamp",
+      "cmul": "@luau/global/integer.cmul",
+      "countlz": "@luau/global/integer.countlz",
+      "countrz": "@luau/global/integer.countrz",
+      "cpow": "@luau/global/integer.cpow",
+      "csub": "@luau/global/integer.csub",
+      "dynamic": "@luau/global/integer.dynamic",
+      "extract": "@luau/global/integer.extract",
+      "i16": "@luau/global/integer.i16",
+      "i32": "@luau/global/integer.i32",
+      "i64": "@luau/global/integer.i64",
+      "i8": "@luau/global/integer.i8",
+      "isbig": "@luau/global/integer.isbig",
+      "log10": "@luau/global/integer.log10",
+      "log2": "@luau/global/integer.log2",
+      "lrotate": "@luau/global/integer.lrotate",
+      "lshift": "@luau/global/integer.lshift",
+      "max": "@luau/global/integer.max",
+      "min": "@luau/global/integer.min",
+      "mode": "@luau/global/integer.mode",
+      "popcount": "@luau/global/integer.popcount",
+      "pow": "@luau/global/integer.pow",
+      "replace": "@luau/global/integer.replace",
+      "rrotate": "@luau/global/integer.rrotate",
+      "rshift": "@luau/global/integer.rshift",
+      "sadd": "@luau/global/integer.sadd",
+      "signum": "@luau/global/integer.signum",
+      "smul": "@luau/global/integer.smul",
+      "spow": "@luau/global/integer.spow",
+      "sqrt": "@luau/global/integer.sqrt",
+      "ssub": "@luau/global/integer.ssub",
+      "suffixes": "@luau/global/integer.suffixes",
+      "tonumber": "@luau/global/integer.tonumber",
+      "u16": "@luau/global/integer.u16",
+      "u32": "@luau/global/integer.u32",
+      "u64": "@luau/global/integer.u64",
+      "u8": "@luau/global/integer.u8"
+    }
+  },
+  "@luau/global/integer.Mode": {
+    "documentation": "The class of the modes, such as `integer.u8`.\n\nCall a mode to convert a value to it, or use one in a pattern to test an integer:\n\n```luwu\nconst small = integer.u8(200)\nconst is_small = n is integer.u8\n```\n\nA mode's `min` and `max` are its smallest and largest integers. For `integer.dynamic` they're the\nsmallest and largest `int` stored inline: past them, an `int` is a bigint.\n",
+    "params": {}
+  },
+  "@luau/global/integer.abs": {
+    "documentation": "Returns the absolute value of `i`.\n\nThe result has the mode of `i`.\n\nThe smallest value of a signed mode has no positive counterpart in that mode.\n`integer.abs(-128i8)` raises `Error.Overflow`.\n",
+    "params": {}
+  },
+  "@luau/global/integer.band": {
+    "documentation": "Returns the bitwise AND of integers of one mode. The result has the mode of the integers passed.",
+    "params": {}
+  },
+  "@luau/global/integer.bnot": {
+    "documentation": "Flips every bit of `i`.\n\nThe result has the mode of `i`.\n\nAn `int` has no fixed width. It behaves as if it had infinitely many sign bits:\n`integer.bnot(5int)` is `-6int`.\n",
+    "params": {}
+  },
+  "@luau/global/integer.bor": {
+    "documentation": "Returns the bitwise OR of integers of one mode.\n\nThe result has the mode of the integers passed.\n\n```luwu\nconst flags = integer.bor(0b0001_u8, 0b0100_u8) -- 0b0101_u8\n```\n",
+    "params": {}
+  },
+  "@luau/global/integer.bswap": {
+    "documentation": "Reverses the byte order of a sized integer.\n\nThe result has the mode of `i`.\n\nUse it for file formats and protocols that store values big-endian. A `buffer` reads and writes\nlittle-endian.\n",
+    "params": {}
+  },
+  "@luau/global/integer.btest": {
+    "documentation": "Returns whether the bitwise AND of integers of one mode isn't zero.\n\nUse it to check whether any flag in a mask is set:\n\n```luwu\nif flags:btest(VISIBLE) then\n    draw()\nend\n```\n",
+    "params": {}
+  },
+  "@luau/global/integer.bxor": {
+    "documentation": "Returns the bitwise XOR of integers of one mode. The result has the mode of the integers passed.",
+    "params": {}
+  },
+  "@luau/global/integer.cadd": {
+    "documentation": "Adds two integers of one mode. The result has the mode of `a` and `b`.\n\nA result that doesn't fit the mode raises `Error.Overflow` or `Error.Underflow` instead of wrapping:\n\n```luwu\nconst total = try integer.cadd(200u8, 100u8) -- Err(Error.Overflow(...))\n```\n",
+    "params": {}
+  },
+  "@luau/global/integer.cast": {
+    "documentation": "Converts a number, a string or another integer to an integer of mode `to`.\n\n```luwu\nconst small = integer.cast(14, integer.u8)\nconst parsed = integer.cast(\"100\", integer.u64)\nconst wide = integer.cast(7u8, integer.i64)\n```\n\nWithout `to`, the result is an `int`. A string with a suffix (`\"100u8\"`) gets the mode its suffix\nnames.\n\nA cast never wraps or rounds. A value that doesn't fit raises `Error.Overflow` or `Error.Underflow`.\nA number with a fraction raises `Error.UnexpectedFloat`, and text that isn't an integer raises\n`Error.CannotBeParsed`. A table, object or userdata can define `__tointeger(self, mode)` to convert\nitself. Put `try` in front of the call to get the error as a value:\n\n```luwu\nconst result = try integer.cast(input, integer.u8)\n```\n",
+    "params": {}
+  },
+  "@luau/global/integer.cdiv": {
+    "documentation": "Divides `a` by `b` and rounds toward zero, like `/` does on integers.\n\nThe result has the mode of `a` and `b`.\n\nDividing by zero raises `Error.DivisionByZero`. Dividing the smallest value of a signed mode by `-1`\nraises `Error.Overflow` instead of wrapping.\n",
+    "params": {}
+  },
+  "@luau/global/integer.clamp": {
+    "documentation": "Returns `i` limited to the range from `min` to `max`.\n\nThe result has the mode of `i`.\n\nAll three integers need the same mode. `min` can't be greater than `max`.\n",
+    "params": {}
+  },
+  "@luau/global/integer.cmul": {
+    "documentation": "Multiplies two integers of one mode. The result has the mode of `a` and `b`. A result that doesn't fit the mode raises `Error.Overflow` or `Error.Underflow` instead of wrapping.",
+    "params": {}
+  },
+  "@luau/global/integer.countlz": {
+    "documentation": "Counts the zero bits above the highest set bit of a sized integer.\n\nThe count has the mode of `i`.\n\n`integer.countlz(1u8)` is `7u8`. An `int` has no width to count within and raises an error.\n",
+    "params": {}
+  },
+  "@luau/global/integer.countrz": {
+    "documentation": "Counts the zero bits below the lowest set bit of `i`.\n\nThe count has the mode of `i`.\n\n`integer.countrz(8u8)` is `3u8`. Zero counts as the whole width: `integer.countrz(0u8)` is `8u8`.\n`integer.countrz(0int)` raises an error.\n",
+    "params": {}
+  },
+  "@luau/global/integer.cpow": {
+    "documentation": "Raises `i` to the power `exp`. The result has the mode of `i`. A result that doesn't fit the mode raises `Error.Overflow` or `Error.Underflow` instead of wrapping.",
+    "params": {}
+  },
+  "@luau/global/integer.csub": {
+    "documentation": "Subtracts `b` from `a`. The result has the mode of `a` and `b`. A result that doesn't fit the mode raises `Error.Overflow` or `Error.Underflow` instead of wrapping.",
+    "params": {}
+  },
+  "@luau/global/integer.dynamic": {
+    "documentation": "The mode of `int` (`7int`). An `int` grows as large as it needs to.",
+    "params": {}
+  },
+  "@luau/global/integer.extract": {
+    "documentation": "Returns `width` bits of `i` starting at bit `field`, moved down to bit 0. Bit 0 is the lowest bit.\n\nThe result has the mode of `i`.\n\n```luwu\nconst green = (0xffa500ff_u32):extract(16int, 8int) -- 0xa5_u32\n```\n\nLeave out `width` to read a single bit.\n",
+    "params": {}
+  },
+  "@luau/global/integer.i16": {
+    "documentation": "The mode of signed 16-bit integers (`7i16`).",
+    "params": {}
+  },
+  "@luau/global/integer.i32": {
+    "documentation": "The mode of signed 32-bit integers (`7i32`).",
+    "params": {}
+  },
+  "@luau/global/integer.i64": {
+    "documentation": "The mode of signed 64-bit integers (`7i64`).",
+    "params": {}
+  },
+  "@luau/global/integer.i8": {
+    "documentation": "The mode of signed 8-bit integers (`7i8`).",
+    "params": {}
+  },
+  "@luau/global/integer.isbig": {
+    "documentation": "Returns `true` when an `int` is too large for 64 bits.\n\nA big `int` is stored on the heap. Its arithmetic is slower than a small one's.\n",
+    "params": {}
+  },
+  "@luau/global/integer.log10": {
+    "documentation": "Returns the base-10 logarithm of `i` rounded down. The result has the mode of `i`.\n\nAdd one to count the decimal digits of `i`:\n\n```luwu\nconst digits = (12345u32):log10() + 1u32 -- 5u32\n```\n\n`i` has to be greater than zero.\n",
+    "params": {}
+  },
+  "@luau/global/integer.log2": {
+    "documentation": "Returns the base-2 logarithm of `i` rounded down. That's one less than the number of bits `i` needs.\n\nThe result has the mode of `i`.\n\n`i` has to be greater than zero.\n",
+    "params": {}
+  },
+  "@luau/global/integer.lrotate": {
+    "documentation": "Rotates the bits of a sized integer left by `by`. Bits that leave the top come back at the bottom.\n\nThe result has the mode of `i`.\n\nAn `int` has no width to rotate within. Rotating one raises an error.\n",
+    "params": {}
+  },
+  "@luau/global/integer.lshift": {
+    "documentation": "Shifts the bits of `i` left by `by`.\n\nThe result has the mode of `i`.\n\nA sized integer drops the bits that pass its width. An `int` grows instead:\n`integer.lshift(1int, 100int)` is 2^100.\n",
+    "params": {}
+  },
+  "@luau/global/integer.max": {
+    "documentation": "Returns the largest of several integers of one mode. The result has the mode of the integers passed.",
+    "params": {}
+  },
+  "@luau/global/integer.min": {
+    "documentation": "Returns the smallest of several integers of one mode. The result has the mode of the integers passed.",
+    "params": {}
+  },
+  "@luau/global/integer.mode": {
+    "documentation": "Returns the mode of an integer: `integer.mode(5u8)` is `integer.u8`.",
+    "params": {}
+  },
+  "@luau/global/integer.popcount": {
+    "documentation": "Counts the set bits of `i`.\n\nThe count has the mode of `i`.\n\nA signed integer is counted in two's complement: `integer.popcount(-1i8)` is `8i8`.\nA negative `int` raises an error.\n",
+    "params": {}
+  },
+  "@luau/global/integer.pow": {
+    "documentation": "Raises `i` to the power `exp`, the same as `i ^ exp`.\n\nThe result has the mode of `i`.\n\nA sized result wraps like the other operators. An `int` grows instead:\n`integer.pow(2int, 100int)` is exactly 2^100.\n\nA negative `exp` raises an error.\n",
+    "params": {}
+  },
+  "@luau/global/integer.replace": {
+    "documentation": "Returns `i` with `width` bits starting at bit `field` set to the lowest bits of `value`.\n\nThe result has the mode of `i`.\n\n```luwu\nconst faded = (0xffa500ff_u32):replace(0x80_u32, 0int, 8int) -- 0xffa50080_u32\n```\n\nLeave out `width` to replace a single bit.\n",
+    "params": {}
+  },
+  "@luau/global/integer.rrotate": {
+    "documentation": "Rotates the bits of a sized integer right by `by`. Bits that leave the bottom come back at the top.\n\nThe result has the mode of `i`.\n\nAn `int` has no width to rotate within. Rotating one raises an error.\n",
+    "params": {}
+  },
+  "@luau/global/integer.rshift": {
+    "documentation": "Shifts the bits of `i` right by `by`.\n\nThe result has the mode of `i`.\n\nA signed integer keeps its sign. An unsigned integer fills the top bits with zeroes.\n",
+    "params": {}
+  },
+  "@luau/global/integer.sadd": {
+    "documentation": "Adds two integers of one mode. The result has the mode of `a` and `b`.\n\nA result past the mode's limits stops at the limit instead of wrapping:\n\n```luwu\nconst total = integer.sadd(200u8, 100u8) -- 255u8\n```\n",
+    "params": {}
+  },
+  "@luau/global/integer.signum": {
+    "documentation": "Returns `-1` for a negative `i`, `0` for zero and `1` for a positive `i`.\n\nThe result has the mode of `i`.\n",
+    "params": {}
+  },
+  "@luau/global/integer.smul": {
+    "documentation": "Multiplies two integers of one mode. The result has the mode of `a` and `b`. A result past the mode's limits stops at the limit instead of wrapping.",
+    "params": {}
+  },
+  "@luau/global/integer.spow": {
+    "documentation": "Raises `i` to the power `exp`. The result has the mode of `i`. A result past the mode's limits stops at the limit instead of wrapping.",
+    "params": {}
+  },
+  "@luau/global/integer.sqrt": {
+    "documentation": "Returns the largest integer whose square is at most `i`.\n\nThe result has the mode of `i`.\n\nUnlike `math.sqrt`, the result is exact for integers of any size. A negative `i` raises an error.\n",
+    "params": {}
+  },
+  "@luau/global/integer.ssub": {
+    "documentation": "Subtracts `b` from `a`. The result has the mode of `a` and `b`.\n\nA result past the mode's limits stops at the limit instead of wrapping:\n\n```luwu\nconst left = integer.ssub(5u8, 10u8) -- 0u8\n```\n",
+    "params": {}
+  },
+  "@luau/global/integer.suffixes": {
+    "documentation": "Every integer suffix (`\"int\"`, `\"u8\"` and the others) as a bundle.\n\nUse it to check whether text ends in a suffix:\n\n```luwu\nif text:endswith(bundle.unpack(integer.suffixes)) then\n    print(\"written with a suffix\")\nend\n```\n",
+    "params": {}
+  },
+  "@luau/global/integer.tonumber": {
+    "documentation": "Converts an integer to a number.\n\nThis function returns a `Result` instead of raising to force you to handle `Ok`/`Err` cases\nexplicitly. If the integer can be represented accurately by a number, returns `Ok(n)` with the\nnumber. If there would be accuracy loss, returns `Err(inaccurate)` with the closest approximation\nto the passed integer.\n\n```luwu\nconst result = integer.tonumber(count)\nif result is Err(inaccurate) then\n    warn(`{count} was rounded to {inaccurate}`)\nend\n```\n",
+    "params": {}
+  },
+  "@luau/global/integer.u16": {
+    "documentation": "The mode of unsigned 16-bit integers (`7u16`).",
+    "params": {}
+  },
+  "@luau/global/integer.u32": {
+    "documentation": "The mode of unsigned 32-bit integers (`7u32`).",
+    "params": {}
+  },
+  "@luau/global/integer.u64": {
+    "documentation": "The mode of unsigned 64-bit integers (`7u64`).",
+    "params": {}
+  },
+  "@luau/global/integer.u8": {
+    "documentation": "The mode of unsigned 8-bit integers (`7u8`).",
+    "params": {}
   },
   "@luau/global/luwon": {
     "documentation": "Reads and writes `.luwon` data files (Luwu Object Notation).\n\nA data file is a list of `const` declarations that ends in `return <value>`. Because reading one never\nruns code, it's safe to read a file you didn't write.\n\n```luwu\n-- chimera.luwon\nconst dependencies = {\n    json = \"1.0.0\", -- pinned until 2.0 ships\n}\n\nreturn {\n    name = \"chimera\",\n    dependencies = dependencies,\n}\n```\n\nRead it, change it and write it back. Only the values you changed are rewritten and comments stay where\nthey are:\n\n```luwu\nconst manifest = luwon.decode<<Manifest>>(fs.readfile(\"./chimera.luwon\"))\nmanifest.dependencies.http = \"2.0.0\"\nfs.writefile(\"./chimera.luwon\", luwon.encode(manifest))\n```\n\n`require(\"./chimera\")` reads a data file too.\n",

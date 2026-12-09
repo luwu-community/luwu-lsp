@@ -72,7 +72,7 @@ static void expectItem(const Luau::AstExprTable* table, const std::string& key, 
 
     for (const auto& item : table->items)
     {
-        REQUIRE(item.kind == Luau::AstExprTable::Item::Kind::General);
+        REQUIRE((item.kind == Luau::AstExprTable::Item::Kind::General));
         auto itemKey = item.key->as<Luau::AstExprConstantString>();
         REQUIRE(itemKey);
 

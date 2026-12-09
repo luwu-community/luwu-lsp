@@ -82,6 +82,38 @@ std::optional<KeywordHoverMatch> findKeywordDocKeyAtPosition(const std::vector<L
     // traversal never selects directly at all. So check both explicitly against `ancestry` (which,
     // unlike `node`, includes every enclosing node, not just the innermost match) before falling
     // back to the generic node-based checks below.
+    // Luwu Traits (rfcs/classes/traits.md): a member's `scoped`, its `static`, `shared` or `own`, and the `inherit` of an
+    // `inherit(...)` pattern and each word in it
+    auto placementKeyword = [&](const Luau::AstClassMemberPlacement placement,
+                                const std::optional<Luau::Location>& placementLocation,
+                                const Luau::AstClassInheritPattern* pattern,
+                                const std::optional<Luau::Location>& scopedLocation) -> std::optional<KeywordHoverMatch>
+    {
+        if (scopedLocation && contains(*scopedLocation))
+            return match("scoped", *scopedLocation);
+
+        if (pattern)
+        {
+            constexpr unsigned inheritKeywordLength = 7;
+            const Luau::Position begin = pattern->location.begin;
+            const Luau::Location keyword{begin, Luau::Position{begin.line, begin.column + inheritKeywordLength}};
+            if (contains(keyword))
+                return match("inherit", keyword);
+
+            for (const Luau::AstClassInheritWordAt& word : pattern->words)
+            {
+                if (contains(word.location))
+                    return match(std::string("inherit_") + Luau::toString(word.word), word.location);
+            }
+            return std::nullopt;
+        }
+
+        const char* keyword = Luau::toString(placement);
+        if (keyword && placementLocation && contains(*placementLocation))
+            return match(keyword, *placementLocation);
+        return std::nullopt;
+    };
+
     for (auto it = ancestry.rbegin(); it != ancestry.rend(); ++it)
     {
         // Luwu Declare Statements: a declared class's members and constructor are on its shape
@@ -141,6 +173,10 @@ std::optional<KeywordHoverMatch> findKeywordDocKeyAtPosition(const std::vector<L
                     // reassigned in this scope" -- worth its own doc, distinct from a local `const`.
                     if (prop->constLocation && contains(*prop->constLocation))
                         return match("class_const", *prop->constLocation);
+                    if (prop->finalLocation && contains(*prop->finalLocation))
+                        return match("final", *prop->finalLocation);
+                    if (auto keyword = placementKeyword(prop->placement, prop->placementLocation, prop->inheritPattern, prop->scopedLocation))
+                        return keyword;
                 }
                 else if (auto method = member.get_if<Luau::AstClassMethod>())
                 {
@@ -152,6 +188,8 @@ std::optional<KeywordHoverMatch> findKeywordDocKeyAtPosition(const std::vector<L
                         return match("expect", *method->expectLocation);
                     if (method->finalLocation && contains(*method->finalLocation))
                         return match("final", *method->finalLocation);
+                    if (auto keyword = placementKeyword(method->placement, method->placementLocation, method->inheritPattern, method->scopedLocation))
+                        return keyword;
                     if (contains(method->keywordLocation))
                         return match("function", method->keywordLocation);
                 }
@@ -236,6 +274,16 @@ std::optional<KeywordHoverMatch> findKeywordDocKeyAtPosition(const std::vector<L
         return match(pattern->negated ? "is_not_pattern" : "is_pattern", pattern->keywordLocation);
     }
 
+    // Luwu If Local: a `for` loop's or comprehension's `when` chain is an `if` whose `ifLocation` is the first `when`
+    if (auto stat = node->as<Luau::AstStatIf>(); stat && stat->isWhenGuard)
+    {
+        if (contains(stat->ifLocation))
+            return match("loop_when", stat->ifLocation);
+        if (auto when = whenIn(stat->clauses))
+            return match("loop_when", *when);
+    }
+    if (auto stat = node->as<Luau::AstStatWhile>(); stat && whenIn(stat->clauses))
+        return match("while_when", *whenIn(stat->clauses));
     if (auto stat = node->as<Luau::AstStatIf>(); stat && whenIn(stat->clauses))
         return match("when", *whenIn(stat->clauses));
     if (auto expr = node->as<Luau::AstExprIfElse>(); expr && whenIn(expr->clauses))

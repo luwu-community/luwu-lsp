@@ -353,8 +353,9 @@ struct ClientConfiguration
     /// The file extensions (without a leading dot) this server is responsible for. A file whose
     /// extension we understand but that isn't listed here belongs to whichever language server
     /// does own it: we neither index it nor report diagnostics for it. Requires still resolve
-    /// across extensions either way, so a `.luwu` module can require a `.luau` one.
-    std::vector<std::string> fileExtensions{"luwu", "luau", "lua"};
+    /// across extensions either way, so a `.luwu` module can require a `.luau` one. `.lua` files are only served
+    /// when this lists `lua`.
+    std::vector<std::string> fileExtensions{"luwu", "luau", "luwon"};
     /// Wally's `_Index`, and pesde's `luau_packages` with the `.pesde` store under it: dependencies, not the user's code
     std::vector<std::string> ignoreGlobs{"**/_Index/**", "**/luau_packages/**", "**/.pesde/**"};
     ClientPlatformConfiguration platform{};

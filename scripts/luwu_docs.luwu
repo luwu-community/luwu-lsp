@@ -272,6 +272,998 @@ const luwu_libraries: { [string]: Table | Function } = {
             }
         }
     },
+    ["Error"] = Table {
+        documentation = un(3, [[
+            The builtin error variants. Raise one with `error(...)` and catch it with `try`.
+
+            Most variants take an `Error.Context` first. The context says which function failed, which argument
+            was wrong and what its value was. The variant turns that into a readable message:
+
+            ```luwu
+            const size = Error.Context {
+                functionname = "fs.size",
+                argument = "count",
+                value = count,
+                label = "bytes",
+            }
+            if count < 0 then
+                error(Error.Negative(size))
+            end
+            -- fs.size: expected 'count' to be zero or positive, but got a negative number: -3 bytes
+            ```
+
+            `try` gives you the variant itself to match with `is` patterns. `pcall` gives you its message as a string.
+        ]]),
+        keys = {
+            Context = Function {
+                documentation = un(5, [[
+                    What an error is about. Pass it as the first argument of a variant.
+
+                    You can build one context before several checks and pass it to whichever variant you raise:
+
+                    ```luwu
+                    const size = Error.Context {
+                        functionname = "fs.size",
+                        argument = "count",
+                        value = n,
+                        label = "bytes",
+                    }
+                    if n ~= n then
+                        error(Error.NaN(size))
+                    elseif n < 0 then
+                        error(Error.Negative(size))
+                    end
+                    ```
+
+                    Every field is optional:
+
+                    - `functionname` starts the message: `fs.size: ...`.
+                    - `argument` names the argument: `"count"`, a position like `2`, or both as `.("count", 2)`.
+                    - `value` is the value the error is about.
+                    - `label` follows the value in the message. With `label = "bytes"`, `-3` reads as `-3 bytes`.
+                ]]),
+            },
+            InvalidArgument = Function {
+                documentation = un(5, [[
+                    Raised when an argument has a value the function can't use.
+
+                    The message says what the argument should be and what it got instead:
+
+                    ```luwu
+                    error(Error.InvalidArgument(size, "a count of bytes", "NaN"))
+                    -- fs.size: expected 'count' to be a count of bytes, but got NaN: nan
+                    ```
+
+                    Start `expected` with a verb when "to be" doesn't fit the sentence:
+
+                    - `"to contain a cat"` reads `expected 'message' to contain a cat`.
+                    - `"be about cats"` reads `expected 'message' to be about cats`.
+
+                    A `reason` that starts with "got" replaces the "got" in front of it. When the context only knows
+                    the argument's position, the message reads like the standard library's:
+                    `invalid argument #2 to 'rep' (invalid size)`.
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, argument and value the error is about.",
+                    },
+                    Parameter {
+                        name = "expected",
+                        documentation = "What the argument should be, like `\"a count of bytes\"`. Without it, the message says \"valid\".",
+                    },
+                    Parameter {
+                        name = "reason",
+                        documentation = "What the argument is instead, like `\"NaN\"`. The value follows it in the message.",
+                    },
+                },
+            },
+            UnexpectedType = Function {
+                documentation = un(5, [[
+                    Raised when a value has the wrong type.
+
+                    ```luwu
+                    error(Error.UnexpectedType(context, "string"))
+                    -- f: expected 'name' to be a string, but got a number
+                    ```
+
+                    The standard library raises it for a bad argument as `invalid argument #2 to 'rep' (number
+                    expected, got table)`. A missing argument says `missing argument` instead.
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, argument and value the error is about.",
+                    },
+                    Parameter {
+                        name = "expected",
+                        documentation = "The type the value should have, like `\"string\"`.",
+                    },
+                },
+            },
+            UnexpectedFloat = Function {
+                documentation = un(5, [[
+                    Raised when a number has to be whole but has a fractional part. `integer.cast(1.5)` raises it.
+
+                    ```luwu
+                    error(Error.UnexpectedFloat(context))
+                    -- expected 'n' to be a whole number, but got a non-whole number: 1.5
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, argument and value the error is about.",
+                    },
+                    Parameter {
+                        name = "expected",
+                        documentation = "Replaces \"a whole number\" in the message.",
+                    },
+                },
+            },
+            NaN = Function {
+                documentation = un(5, [[
+                    Raised when a number is NaN where the function needs a real number.
+
+                    ```luwu
+                    error(Error.NaN(context))
+                    -- f: expected 'x' to be a number, but got NaN
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, argument and value the error is about.",
+                    },
+                    Parameter {
+                        name = "expected",
+                        documentation = "Replaces \"a number\" in the message.",
+                    },
+                },
+            },
+            Infinite = Function {
+                documentation = un(5, [[
+                    Raised when a number is `math.huge` or `-math.huge` where the function needs a finite one.
+
+                    ```luwu
+                    error(Error.Infinite(context))
+                    -- f: expected 'x' to be finite, but got an infinite number: inf
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, argument and value the error is about.",
+                    },
+                    Parameter {
+                        name = "expected",
+                        documentation = "Replaces \"finite\" in the message.",
+                    },
+                },
+            },
+            Negative = Function {
+                documentation = un(5, [[
+                    Raised when a number is negative where the function needs zero or more.
+
+                    ```luwu
+                    error(Error.Negative(context))
+                    -- fs.size: expected 'count' to be zero or positive, but got a negative number: -3 bytes
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, argument and value the error is about.",
+                    },
+                    Parameter {
+                        name = "expected",
+                        documentation = "Replaces \"zero or positive\" in the message.",
+                    },
+                },
+            },
+            Positive = Function {
+                documentation = un(5, [[
+                    Raised when a number is positive where the function needs zero or less.
+
+                    ```luwu
+                    error(Error.Positive(context))
+                    -- expected 'offset' to be zero or negative, but got a positive number: 3
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, argument and value the error is about.",
+                    },
+                    Parameter {
+                        name = "expected",
+                        documentation = "Replaces \"zero or negative\" in the message.",
+                    },
+                },
+            },
+            OutOfRange = Function {
+                documentation = un(5, [[
+                    Raised when a value is outside its bounds, like an index past the end of a list.
+
+                    ```luwu
+                    error(Error.OutOfRange(context, 1, #list))
+                    -- expected 'index' to be between 1 and 3, but got 10
+                    ```
+
+                    With only `min`, the message says "at least 1". With only `max`, it says "at most 3".
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, argument and value the error is about.",
+                    },
+                    Parameter {
+                        name = "min",
+                        documentation = "The smallest value allowed.",
+                    },
+                    Parameter {
+                        name = "max",
+                        documentation = "The largest value allowed.",
+                    },
+                },
+            },
+            Overflow = Function {
+                documentation = un(5, [[
+                    Raised when a value is too large for what has to hold it, like `300` for a `u8`.
+
+                    ```luwu
+                    error(Error.Overflow(context, "u8"))
+                    -- 300 is too large for u8
+                    ```
+
+                    When the value is too large to build at all, the message starts with "the result".
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, argument and value the error is about.",
+                    },
+                    Parameter {
+                        name = "info",
+                        documentation = "What the value didn't fit in. The integer library passes the `integer.Mode`.",
+                    },
+                },
+            },
+            Underflow = Function {
+                documentation = un(5, [[
+                    Raised when a value is too small for what has to hold it, like `-1` for a `u64`.
+
+                    ```luwu
+                    error(Error.Underflow(context, "u64"))
+                    -- -1 is too small for u64
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, argument and value the error is about.",
+                    },
+                    Parameter {
+                        name = "info",
+                        documentation = "What the value didn't fit in. The integer library passes the `integer.Mode`.",
+                    },
+                },
+            },
+            CannotBeParsed = Function {
+                documentation = un(5, [[
+                    Raised when text can't be parsed. The context's value is the text.
+
+                    ```luwu
+                    error(Error.CannotBeParsed(context, "expected an integer such as 42"))
+                    -- couldn't parse "abc": expected an integer such as 42
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, with the text that couldn't be parsed as its value.",
+                    },
+                    Parameter {
+                        name = "message",
+                        documentation = "What the text should look like. It follows a colon in the message.",
+                    },
+                },
+            },
+            NotFound = Function {
+                documentation = un(5, [[
+                    Raised when something you looked up doesn't exist, like a file or a key. The context's value
+                    names what's missing.
+
+                    ```luwu
+                    error(Error.NotFound(Error.Context { functionname = "fs.read", value = path }, "deleted"))
+                    -- fs.read: "a.txt" was not found: deleted
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, with what was missing as its value.",
+                    },
+                    Parameter {
+                        name = "message",
+                        documentation = "More detail. It follows a colon in the message.",
+                    },
+                },
+            },
+            AlreadyExists = Function {
+                documentation = un(5, [[
+                    Raised when something you're creating is already there, like a file or a key. The context's
+                    value names it.
+
+                    ```luwu
+                    error(Error.AlreadyExists(Error.Context { value = path }))
+                    -- "b.txt" already exists
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, with what already exists as its value.",
+                    },
+                    Parameter {
+                        name = "message",
+                        documentation = "More detail. It follows a colon in the message.",
+                    },
+                },
+            },
+            PermissionDenied = Function {
+                documentation = un(5, [[
+                    Raised when the program isn't allowed to do something, like read a protected file.
+
+                    ```luwu
+                    error(Error.PermissionDenied(Error.Context { value = "/root" }))
+                    -- permission denied for "/root"
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, with what it couldn't access as its value.",
+                    },
+                    Parameter {
+                        name = "message",
+                        documentation = "More detail. It follows a colon in the message.",
+                    },
+                },
+            },
+            Unsupported = Function {
+                documentation = un(5, [[
+                    Raised when an operation isn't supported here, like on this platform or for this type.
+
+                    ```luwu
+                    error(Error.Unsupported(nil, "on wasm"))
+                    -- not supported: on wasm
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function the error is about, or `nil`.",
+                    },
+                    Parameter {
+                        name = "message",
+                        documentation = "What isn't supported. It follows a colon in the message.",
+                    },
+                },
+            },
+            Unimplemented = Function {
+                documentation = un(5, [[
+                    Raised for code that isn't written yet. `todo(message)` raises it for you.
+
+                    ```luwu
+                    todo("parse octal")
+                    -- not implemented yet: parse octal
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function the error is about, or `nil`.",
+                    },
+                    Parameter {
+                        name = "message",
+                        documentation = "What's missing. It follows a colon in the message.",
+                    },
+                },
+            },
+            InvalidState = Function {
+                documentation = un(5, [[
+                    Raised when an object can't do something in its current state, like read from a closed stream.
+
+                    ```luwu
+                    error(Error.InvalidState(Error.Context { functionname = "stream.read" }, "closed"))
+                    -- stream.read: invalid state: closed
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function the error is about, or `nil`.",
+                    },
+                    Parameter {
+                        name = "message",
+                        documentation = "What the state is. It follows a colon in the message.",
+                    },
+                },
+            },
+            TimedOut = Function {
+                documentation = un(5, [[
+                    Raised when a wait or a request takes longer than it was allowed to.
+
+                    ```luwu
+                    error(Error.TimedOut(nil, "no reply after 5 seconds"))
+                    -- timed out: no reply after 5 seconds
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function the error is about, or `nil`.",
+                    },
+                    Parameter {
+                        name = "message",
+                        documentation = "More detail. It follows a colon in the message.",
+                    },
+                },
+            },
+            DivisionByZero = Function {
+                documentation = un(5, [[
+                    Raised when an integer is divided by zero. A context with a value names the number being divided.
+
+                    ```luwu
+                    error(Error.DivisionByZero(Error.Context { functionname = "ratio", value = 5 }))
+                    -- ratio: attempt to divide 5 by zero
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "context",
+                        documentation = "The function, with the number being divided as its value.",
+                    },
+                },
+            },
+            Unreachable = Function {
+                documentation = un(5, [[
+                    Raised when code that should never run does. `unreachable(message, invariants)` raises it for you.
+
+                    ```luwu
+                    unreachable("n is checked by the caller", { n = n })
+                    -- reached code that should be unreachable: n is checked by the caller
+                    -- invariants:
+                    --     "n" = -1
+                    ```
+                ]]),
+                params = {
+                    Parameter {
+                        name = "message",
+                        documentation = "Why the code can't be reached.",
+                    },
+                    Parameter {
+                        name = "invariants",
+                        documentation = "The values the code relied on. The message lists them one per line.",
+                    },
+                },
+            },
+            AssertionFailed = Function {
+                documentation = "Raised by an `assert` that fails. `message` is the message you passed to `assert`, or `nil`.",
+            },
+            Runtime = Function {
+                documentation = un(5, [[
+                    A runtime error that has no specific variant yet. `message` holds the error's text and `kind` sorts
+                    it as `"Type"`, `"Member"`, `"Library"` or `"Other"`.
+                ]]),
+            },
+            NotIndexable = Function {
+                documentation = un(5, [[
+                    Raised when you index a value that can't be indexed, like `nil`.
+
+                    `attempt to index nil (local 't') with 'meow'`
+
+                    `name` and `kind` say how the code reached the value, when the VM knows (`"t"`, `"Local"`).
+                    `indexed` is the value and `index` is the key.
+                ]]),
+            },
+            InvalidKey = Function {
+                documentation = "Raised when a table key is `nil` or NaN. `indexed` is the table and `key` is the key.",
+            },
+            NotCallable = Function {
+                documentation = un(5, [[
+                    Raised when you call a value that isn't a function.
+
+                    `attempt to call a nil value (field 'run')`
+
+                    `name` and `kind` say how the code reached the value, when the VM knows. `called` is the value.
+                ]]),
+            },
+            InvalidOperation = Function {
+                documentation = un(5, [[
+                    Raised when an operator gets a value it can't work with, like `nil + 1` or `#5`.
+
+                    `attempt to perform arithmetic (add) on nil and number`
+
+                    `operator` names the operation. `left` and `right` are the operands.
+                ]]),
+            },
+            MissingMember = Function {
+                documentation = "Raised when an object's class has no member named `name`. `object` is the object.",
+            },
+            ReadOnly = Function {
+                documentation = "Raised when you write to a frozen table or to a `const` field. `target` is what you wrote to.",
+            },
+            NotYieldable = Function {
+                documentation = "Raised when a coroutine tries to yield across a C function call or a metamethod.",
+            },
+            StackOverflow = Function {
+                documentation = "Raised when the call stack runs out of room.",
+            },
+        },
+    },
+    ["integer"] = Table {
+        documentation = un(3, [[
+            Whole numbers that never round. A `number` is only exact up to 2^53, and integers hold IDs, money, hashes
+            and bit flags of any size exactly.
+
+            Every integer has a mode that you write as a suffix:
+
+            - An `int` like `7int` grows into a bigint when it needs to. Use it when a result has to be right.
+            - A sized integer (`u8`, `i8`, `u16`, `i16`, `u32`, `i32`, `u64`, `i64`) like `255u8` wraps around at its
+              width like C and Rust integers do.
+
+            Operators work on two integers of one mode. Mixing modes, or an integer and a number, raises an error.
+            Convert with `integer.cast`, a mode call like `integer.u8(n)`, or `integer.tonumber`.
+
+            ```luwu
+            const id = 1148720829839826945u64
+            const created_ms = id:rshift(22int) + 1_420_070_400_000u64
+            const size = integer.cast("4096", integer.u32)
+            ```
+
+            Most functions here are also methods on integers: `integer.sadd(a, b)` is the same as `a:sadd(b)`.
+
+            See [Integers](https://luwu.org/luwu-for-luau-users/integers.html).
+        ]]),
+        keys = {
+            Mode = Function {
+                documentation = un(5, [[
+                    The class of the modes, such as `integer.u8`.
+
+                    Call a mode to convert a value to it, or use one in a pattern to test an integer:
+
+                    ```luwu
+                    const small = integer.u8(200)
+                    const is_small = n is integer.u8
+                    ```
+
+                    A mode's `min` and `max` are its smallest and largest integers. For `integer.dynamic` they're the
+                    smallest and largest `int` stored inline: past them, an `int` is a bigint.
+                ]]),
+            },
+            dynamic = Function {
+                documentation = "The mode of `int` (`7int`). An `int` grows as large as it needs to.",
+            },
+            i8 = Function {
+                documentation = "The mode of signed 8-bit integers (`7i8`).",
+            },
+            u8 = Function {
+                documentation = "The mode of unsigned 8-bit integers (`7u8`).",
+            },
+            i16 = Function {
+                documentation = "The mode of signed 16-bit integers (`7i16`).",
+            },
+            u16 = Function {
+                documentation = "The mode of unsigned 16-bit integers (`7u16`).",
+            },
+            i32 = Function {
+                documentation = "The mode of signed 32-bit integers (`7i32`).",
+            },
+            u32 = Function {
+                documentation = "The mode of unsigned 32-bit integers (`7u32`).",
+            },
+            i64 = Function {
+                documentation = "The mode of signed 64-bit integers (`7i64`).",
+            },
+            u64 = Function {
+                documentation = "The mode of unsigned 64-bit integers (`7u64`).",
+            },
+            suffixes = Function {
+                documentation = un(5, [[
+                    Every integer suffix (`"int"`, `"u8"` and the others) as a bundle.
+
+                    Use it to check whether text ends in a suffix:
+
+                    ```luwu
+                    if text:endswith(bundle.unpack(integer.suffixes)) then
+                        print("written with a suffix")
+                    end
+                    ```
+                ]]),
+            },
+            cast = Function {
+                documentation = un(5, [[
+                    Converts a number, a string or another integer to an integer of mode `to`.
+
+                    ```luwu
+                    const small = integer.cast(14, integer.u8)
+                    const parsed = integer.cast("100", integer.u64)
+                    const wide = integer.cast(7u8, integer.i64)
+                    ```
+
+                    Without `to`, the result is an `int`. A string with a suffix (`"100u8"`) gets the mode its suffix
+                    names.
+
+                    A cast never wraps or rounds. A value that doesn't fit raises `Error.Overflow` or `Error.Underflow`.
+                    A number with a fraction raises `Error.UnexpectedFloat`, and text that isn't an integer raises
+                    `Error.CannotBeParsed`. A table, object or userdata can define `__tointeger(self, mode)` to convert
+                    itself. Put `try` in front of the call to get the error as a value:
+
+                    ```luwu
+                    const result = try integer.cast(input, integer.u8)
+                    ```
+                ]]),
+            },
+            tonumber = Function {
+                documentation = un(5, [[
+                    Converts an integer to a number.
+
+                    This function returns a `Result` instead of raising to force you to handle `Ok`/`Err` cases
+                    explicitly. If the integer can be represented accurately by a number, returns `Ok(n)` with the
+                    number. If there would be accuracy loss, returns `Err(inaccurate)` with the closest approximation
+                    to the passed integer.
+
+                    ```luwu
+                    const result = integer.tonumber(count)
+                    if result is Err(inaccurate) then
+                        warn(`{count} was rounded to {inaccurate}`)
+                    end
+                    ```
+                ]]),
+            },
+            mode = Function {
+                documentation = "Returns the mode of an integer: `integer.mode(5u8)` is `integer.u8`.",
+            },
+            isbig = Function {
+                documentation = un(5, [[
+                    Returns `true` when an `int` is too large for 64 bits.
+
+                    A big `int` is stored on the heap. Its arithmetic is slower than a small one's.
+                ]]),
+            },
+            min = Function {
+                documentation = "Returns the smallest of several integers of one mode. The result has the mode of the integers passed.",
+            },
+            max = Function {
+                documentation = "Returns the largest of several integers of one mode. The result has the mode of the integers passed.",
+            },
+            clamp = Function {
+                documentation = un(5, [[
+                    Returns `i` limited to the range from `min` to `max`.
+
+                    The result has the mode of `i`.
+
+                    All three integers need the same mode. `min` can't be greater than `max`.
+                ]]),
+            },
+            abs = Function {
+                documentation = un(5, [[
+                    Returns the absolute value of `i`.
+
+                    The result has the mode of `i`.
+
+                    The smallest value of a signed mode has no positive counterpart in that mode.
+                    `integer.abs(-128i8)` raises `Error.Overflow`.
+                ]]),
+            },
+            signum = Function {
+                documentation = un(5, [[
+                    Returns `-1` for a negative `i`, `0` for zero and `1` for a positive `i`.
+
+                    The result has the mode of `i`.
+                ]]),
+            },
+            sadd = Function {
+                documentation = un(5, [[
+                    Adds two integers of one mode. The result has the mode of `a` and `b`.
+
+                    A result past the mode's limits stops at the limit instead of wrapping:
+
+                    ```luwu
+                    const total = integer.sadd(200u8, 100u8) -- 255u8
+                    ```
+                ]]),
+            },
+            ssub = Function {
+                documentation = un(5, [[
+                    Subtracts `b` from `a`. The result has the mode of `a` and `b`.
+
+                    A result past the mode's limits stops at the limit instead of wrapping:
+
+                    ```luwu
+                    const left = integer.ssub(5u8, 10u8) -- 0u8
+                    ```
+                ]]),
+            },
+            smul = Function {
+                documentation = "Multiplies two integers of one mode. The result has the mode of `a` and `b`. A result past the mode's limits stops at the limit instead of wrapping.",
+            },
+            cadd = Function {
+                documentation = un(5, [[
+                    Adds two integers of one mode. The result has the mode of `a` and `b`.
+
+                    A result that doesn't fit the mode raises `Error.Overflow` or `Error.Underflow` instead of wrapping:
+
+                    ```luwu
+                    const total = try integer.cadd(200u8, 100u8) -- Err(Error.Overflow(...))
+                    ```
+                ]]),
+            },
+            csub = Function {
+                documentation = "Subtracts `b` from `a`. The result has the mode of `a` and `b`. A result that doesn't fit the mode raises `Error.Overflow` or `Error.Underflow` instead of wrapping.",
+            },
+            cmul = Function {
+                documentation = "Multiplies two integers of one mode. The result has the mode of `a` and `b`. A result that doesn't fit the mode raises `Error.Overflow` or `Error.Underflow` instead of wrapping.",
+            },
+            cdiv = Function {
+                documentation = un(5, [[
+                    Divides `a` by `b` and rounds toward zero, like `/` does on integers.
+
+                    The result has the mode of `a` and `b`.
+
+                    Dividing by zero raises `Error.DivisionByZero`. Dividing the smallest value of a signed mode by `-1`
+                    raises `Error.Overflow` instead of wrapping.
+                ]]),
+            },
+            pow = Function {
+                documentation = un(5, [[
+                    Raises `i` to the power `exp`, the same as `i ^ exp`.
+
+                    The result has the mode of `i`.
+
+                    A sized result wraps like the other operators. An `int` grows instead:
+                    `integer.pow(2int, 100int)` is exactly 2^100.
+
+                    A negative `exp` raises an error.
+                ]]),
+            },
+            spow = Function {
+                documentation = "Raises `i` to the power `exp`. The result has the mode of `i`. A result past the mode's limits stops at the limit instead of wrapping.",
+            },
+            cpow = Function {
+                documentation = "Raises `i` to the power `exp`. The result has the mode of `i`. A result that doesn't fit the mode raises `Error.Overflow` or `Error.Underflow` instead of wrapping.",
+            },
+            sqrt = Function {
+                documentation = un(5, [[
+                    Returns the largest integer whose square is at most `i`.
+
+                    The result has the mode of `i`.
+
+                    Unlike `math.sqrt`, the result is exact for integers of any size. A negative `i` raises an error.
+                ]]),
+            },
+            log2 = Function {
+                documentation = un(5, [[
+                    Returns the base-2 logarithm of `i` rounded down. That's one less than the number of bits `i` needs.
+
+                    The result has the mode of `i`.
+
+                    `i` has to be greater than zero.
+                ]]),
+            },
+            log10 = Function {
+                documentation = un(5, [[
+                    Returns the base-10 logarithm of `i` rounded down. The result has the mode of `i`.
+
+                    Add one to count the decimal digits of `i`:
+
+                    ```luwu
+                    const digits = (12345u32):log10() + 1u32 -- 5u32
+                    ```
+
+                    `i` has to be greater than zero.
+                ]]),
+            },
+            band = Function {
+                documentation = "Returns the bitwise AND of integers of one mode. The result has the mode of the integers passed.",
+            },
+            bor = Function {
+                documentation = un(5, [[
+                    Returns the bitwise OR of integers of one mode.
+
+                    The result has the mode of the integers passed.
+
+                    ```luwu
+                    const flags = integer.bor(0b0001_u8, 0b0100_u8) -- 0b0101_u8
+                    ```
+                ]]),
+            },
+            bxor = Function {
+                documentation = "Returns the bitwise XOR of integers of one mode. The result has the mode of the integers passed.",
+            },
+            bnot = Function {
+                documentation = un(5, [[
+                    Flips every bit of `i`.
+
+                    The result has the mode of `i`.
+
+                    An `int` has no fixed width. It behaves as if it had infinitely many sign bits:
+                    `integer.bnot(5int)` is `-6int`.
+                ]]),
+            },
+            lshift = Function {
+                documentation = un(5, [[
+                    Shifts the bits of `i` left by `by`.
+
+                    The result has the mode of `i`.
+
+                    A sized integer drops the bits that pass its width. An `int` grows instead:
+                    `integer.lshift(1int, 100int)` is 2^100.
+                ]]),
+            },
+            rshift = Function {
+                documentation = un(5, [[
+                    Shifts the bits of `i` right by `by`.
+
+                    The result has the mode of `i`.
+
+                    A signed integer keeps its sign. An unsigned integer fills the top bits with zeroes.
+                ]]),
+            },
+            lrotate = Function {
+                documentation = un(5, [[
+                    Rotates the bits of a sized integer left by `by`. Bits that leave the top come back at the bottom.
+
+                    The result has the mode of `i`.
+
+                    An `int` has no width to rotate within. Rotating one raises an error.
+                ]]),
+            },
+            rrotate = Function {
+                documentation = un(5, [[
+                    Rotates the bits of a sized integer right by `by`. Bits that leave the bottom come back at the top.
+
+                    The result has the mode of `i`.
+
+                    An `int` has no width to rotate within. Rotating one raises an error.
+                ]]),
+            },
+            countlz = Function {
+                documentation = un(5, [[
+                    Counts the zero bits above the highest set bit of a sized integer.
+
+                    The count has the mode of `i`.
+
+                    `integer.countlz(1u8)` is `7u8`. An `int` has no width to count within and raises an error.
+                ]]),
+            },
+            countrz = Function {
+                documentation = un(5, [[
+                    Counts the zero bits below the lowest set bit of `i`.
+
+                    The count has the mode of `i`.
+
+                    `integer.countrz(8u8)` is `3u8`. Zero counts as the whole width: `integer.countrz(0u8)` is `8u8`.
+                    `integer.countrz(0int)` raises an error.
+                ]]),
+            },
+            popcount = Function {
+                documentation = un(5, [[
+                    Counts the set bits of `i`.
+
+                    The count has the mode of `i`.
+
+                    A signed integer is counted in two's complement: `integer.popcount(-1i8)` is `8i8`.
+                    A negative `int` raises an error.
+                ]]),
+            },
+            extract = Function {
+                documentation = un(5, [[
+                    Returns `width` bits of `i` starting at bit `field`, moved down to bit 0. Bit 0 is the lowest bit.
+
+                    The result has the mode of `i`.
+
+                    ```luwu
+                    const green = (0xffa500ff_u32):extract(16int, 8int) -- 0xa5_u32
+                    ```
+
+                    Leave out `width` to read a single bit.
+                ]]),
+            },
+            replace = Function {
+                documentation = un(5, [[
+                    Returns `i` with `width` bits starting at bit `field` set to the lowest bits of `value`.
+
+                    The result has the mode of `i`.
+
+                    ```luwu
+                    const faded = (0xffa500ff_u32):replace(0x80_u32, 0int, 8int) -- 0xffa50080_u32
+                    ```
+
+                    Leave out `width` to replace a single bit.
+                ]]),
+            },
+            btest = Function {
+                documentation = un(5, [[
+                    Returns whether the bitwise AND of integers of one mode isn't zero.
+
+                    Use it to check whether any flag in a mask is set:
+
+                    ```luwu
+                    if flags:btest(VISIBLE) then
+                        draw()
+                    end
+                    ```
+                ]]),
+            },
+            bswap = Function {
+                documentation = un(5, [[
+                    Reverses the byte order of a sized integer.
+
+                    The result has the mode of `i`.
+
+                    Use it for file formats and protocols that store values big-endian. A `buffer` reads and writes
+                    little-endian.
+                ]]),
+            },
+        },
+    },
+    ["buffer.readinteger"] = Function {
+        documentation = un(3, [[
+            Reads an integer of `mode` at `offset`, little-endian, in as many bytes as the mode takes.
+
+            Unlike `buffer.readu32`, it returns an integer that holds a `u64` exactly. Use `bswap` to read a format
+            that stores values big-endian:
+
+            ```luwu
+            const width = buffer.readinteger(png, 16, integer.u32):bswap()
+            ```
+
+            `integer.dynamic` has no fixed width and raises an error.
+        ]]),
+        params = {
+            Parameter {
+                name = "b",
+                documentation = "The buffer to read from.",
+            },
+            Parameter {
+                name = "offset",
+                documentation = "The byte offset of the integer's first byte.",
+            },
+            Parameter {
+                name = "mode",
+                documentation = "The mode to read, like `integer.u32`.",
+            },
+        },
+    },
+    ["buffer.writeinteger"] = Function {
+        documentation = un(3, [[
+            Writes `value` at `offset`, little-endian, in as many bytes as its mode takes: one for a `u8`, eight for a
+            `u64`.
+
+            ```luwu
+            buffer.writeinteger(record, 0, 1148720829839826945u64)
+            ```
+
+            Cast an `int` to a sized mode before writing it. Writing an `int` raises an error.
+        ]]),
+        params = {
+            Parameter {
+                name = "b",
+                documentation = "The buffer to write to.",
+            },
+            Parameter {
+                name = "offset",
+                documentation = "The byte offset of the integer's first byte.",
+            },
+            Parameter {
+                name = "value",
+                documentation = "An integer of a sized mode.",
+            },
+        },
+    },
     ["luwon"] = Table {
         documentation = un(3, [[
             Reads and writes `.luwon` data files (Luwu Object Notation).

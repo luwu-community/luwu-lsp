@@ -409,21 +409,22 @@
             "scope": "window"
           },
           "luwu.fileExtensions": {
-            "markdownDescription": "The file extensions this language server is responsible for. Remove `lua` and `luau` to leave those files to a different language server; `.luwu` files are always Luwu's own. Requires still resolve across extensions either way, so a `.luwu` module can require a `.luau` one.\n\nRequires a reload of the language server to take effect.",
+            "markdownDescription": "The file extensions this language server is responsible for. Add `lua` to have it index and type check `.lua` files too, and remove `luau` to leave `.luau` files to a different language server; `.luwu` files are always Luwu's own, and `luwon` covers `.luwon` data files. Requires still resolve across extensions either way, so a `.luwu` module can require a `.luau` one.\n\nRequires a reload of the language server to take effect.",
             "type": "array",
             "items": {
               "type": "string",
               "enum": [
                 "luwu",
                 "luau",
-                "lua"
+                "lua",
+                "luwon"
               ]
             },
             "uniqueItems": true,
             "default": [
               "luwu",
               "luau",
-              "lua"
+              "luwon"
             ],
             "scope": "window"
           },
@@ -1210,21 +1211,22 @@
             "scope": "window"
           },
           "luau-lsp.fileExtensions": {
-            "markdownDescription": "The file extensions this language server is responsible for. Remove `lua` and `luau` to leave those files to a different language server; `.luwu` files are always Luwu's own. Requires still resolve across extensions either way, so a `.luwu` module can require a `.luau` one.\n\nRequires a reload of the language server to take effect.",
+            "markdownDescription": "The file extensions this language server is responsible for. Add `lua` to have it index and type check `.lua` files too, and remove `luau` to leave `.luau` files to a different language server; `.luwu` files are always Luwu's own, and `luwon` covers `.luwon` data files. Requires still resolve across extensions either way, so a `.luwu` module can require a `.luau` one.\n\nRequires a reload of the language server to take effect.",
             "type": "array",
             "items": {
               "type": "string",
               "enum": [
                 "luwu",
                 "luau",
-                "lua"
+                "lua",
+                "luwon"
               ]
             },
             "uniqueItems": true,
             "default": [
               "luwu",
               "luau",
-              "lua"
+              "luwon"
             ],
             "scope": "window"
           },

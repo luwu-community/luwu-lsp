@@ -271,19 +271,17 @@ const handleExternalFiles = async (
   };
 };
 
-/// The language ID each entry of `luwu.fileExtensions` corresponds to.
-/// `.luwu` and `.luau` are our own contributed languages; `.lua` is VSCode's
+/// The language IDs each entry of `luwu.fileExtensions` corresponds to.
+/// `.luwu`, `.luau` and `.luwon` are our own contributed languages (`.luwon`
+/// also as `luwon-config`, for Luwu's configuration); `.lua` is VSCode's
 /// built-in one, which we attach to without claiming (it uses its own icon
 /// and grammar).
-const LANGUAGE_ID_BY_FILE_EXTENSION: Record<string, string> = {
-  luwu: "luwu",
-  luau: "luau",
-  lua: "lua",
+const LANGUAGE_IDS_BY_FILE_EXTENSION: Record<string, readonly string[]> = {
+  luwu: ["luwu"],
+  luau: ["luau"],
+  lua: ["lua"],
+  luwon: ["luwon", "luwon-config"],
 };
-
-/// `.luwon` data files (`luwon-config` for Luwu's configuration) are served
-/// whatever `luwu.fileExtensions` says: no other language server reads them.
-const ALWAYS_SERVED_LANGUAGE_IDS: readonly string[] = ["luwon", "luwon-config"];
 
 /// The documents the language client attaches to. Dropping an extension from
 /// `luwu.fileExtensions` leaves those files to whichever language server
@@ -292,12 +290,11 @@ const ALWAYS_SERVED_LANGUAGE_IDS: readonly string[] = ["luwon", "luwon-config"];
 export function buildDocumentSelector(
   fileExtensions: readonly string[],
 ): NonNullable<LanguageClientOptions["documentSelector"]> {
-  const languages = new Set([
-    ...fileExtensions
-      .map((extension) => LANGUAGE_ID_BY_FILE_EXTENSION[extension])
-      .filter((language): language is string => language !== undefined),
-    ...ALWAYS_SERVED_LANGUAGE_IDS,
-  ]);
+  const languages = new Set(
+    fileExtensions.flatMap(
+      (extension) => LANGUAGE_IDS_BY_FILE_EXTENSION[extension] ?? [],
+    ),
+  );
 
   return [...languages].flatMap((language) => [
     { language, scheme: "file" },
@@ -306,7 +303,7 @@ export function buildDocumentSelector(
 }
 
 const configuredFileExtensions = (): string[] =>
-  getSettingOr<string[]>("fileExtensions", ["luwu", "luau", "lua"]);
+  getSettingOr<string[]>("fileExtensions", ["luwu", "luau", "luwon"]);
 
 const CONFIGURE_SERVER_PATH = "Configure luwu.server.path";
 

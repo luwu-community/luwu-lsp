@@ -235,6 +235,9 @@ TEST_CASE_FIXTURE(Fixture, "pattern_values_and_bindings_in_a_condition_hover_wit
     std::string py = hoverAt(5, 20);
     CHECK_MESSAGE(py.find("py: number") != std::string::npos, py);
 
+    // A pattern's braces have no hover
+    CHECK_EQ(hoverAt(5, 14), "");
+
     // The keyword shows the pattern's docs, not the `class` library
     std::string keyword = hoverAt(2, 6);
     CHECK_MESSAGE(keyword.find("matches the pattern") != std::string::npos, keyword);
@@ -270,6 +273,46 @@ TEST_CASE_FIXTURE(Fixture, "read_and_write_in_table_types_hover_as_keywords")
     CHECK_EQ(hoverAt(2, 12), getKeywordHoverDocs("read").value_or("<no docs>"));
     CHECK_EQ(hoverAt(3, 12), getKeywordHoverDocs("write").value_or("<no docs>"));
     CHECK_EQ(hoverAt(3, 33), getKeywordHoverDocs("read").value_or("<no docs>"));
+}
+
+TEST_CASE_FIXTURE(Fixture, "loop_when_hovers_as_a_loop_condition")
+{
+    ENABLE_NEW_SOLVER();
+
+    auto uri = newDocument("main.luwu", "local t = { 1 }\n"
+                                        "for _, x in t when x > 0 do\n"
+                                        "end\n"
+                                        "for i = 1, 3\n"
+                                        "when const y = t[i]\n"
+                                        "when y > 0\n"
+                                        "do\n"
+                                        "end\n"
+                                        "while\n"
+                                        "    const z = t[1]\n"
+                                        "    when z > 0\n"
+                                        "do\n"
+                                        "end\n"
+                                        "if const w = t[1] when w > 0 then\n"
+                                        "end\n"
+                                        "const odd = { for _, x in t when x % 2 == 1 give x }\n");
+
+    lsp::HoverParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+
+    auto hoverAt = [&](unsigned int line, unsigned int character)
+    {
+        params.position = lsp::Position{line, character};
+        auto result = workspace.hover(params, nullptr);
+        return result ? result->contents.value : std::string("<no hover>");
+    };
+
+    std::string loopWhen = getKeywordHoverDocs("loop_when").value_or("<no docs>");
+    CHECK_EQ(hoverAt(1, 15), loopWhen);
+    CHECK_EQ(hoverAt(4, 1), loopWhen);
+    CHECK_EQ(hoverAt(5, 1), loopWhen);
+    CHECK_EQ(hoverAt(15, 29), loopWhen);
+    CHECK_EQ(hoverAt(10, 5), getKeywordHoverDocs("while_when").value_or("<no docs>"));
+    CHECK_EQ(hoverAt(13, 19), getKeywordHoverDocs("when").value_or("<no docs>"));
 }
 
 TEST_CASE_FIXTURE(Fixture, "basic_type_alias_declaration")
@@ -2407,6 +2450,22 @@ struct CollectionsFixture
 {
 };
 
+TEST_CASE_FIXTURE(CollectionsFixture, "result_pattern_binding_hovers_with_its_type")
+{
+    ScopedFastFlag matchExpressions{FFlag::DebugLuwuMatchExpressions, true};
+
+    std::string source = R"(local result: Ok<number> | Err<string> = Err("x")
+if result is Err(message) then
+    print(message)
+end
+)";
+
+    // where the pattern declares it, not just where it's read
+    std::string hover = hoverAt(*this, source, {1, 18});
+    INFO(hover);
+    CHECK(hover.find("message: string") != std::string::npos);
+}
+
 TEST_CASE_FIXTURE(CollectionsFixture, "hover_names_a_result_instead_of_expanding_it")
 {
     std::string source = R"(type Problem = { message: string }
@@ -2454,3 +2513,67 @@ const found = finder("x")
 }
 
 TEST_SUITE_END();
+
+// Luwu Traits (rfcs/classes/traits.md): placement modifiers and the words of `inherit(...)`
+static std::string hoverAtMarker(Fixture& fixture, const std::string& code)
+{
+    auto [source, marker] = sourceWithMarker(code);
+    auto uri = fixture.newDocument("foo.luwu", source);
+
+    lsp::HoverParams params;
+    params.textDocument = lsp::TextDocumentIdentifier{uri};
+    params.position = marker;
+
+    auto result = fixture.workspace.hover(params, nullptr);
+    return result ? result->contents.value : "";
+}
+
+TEST_CASE_FIXTURE(Fixture, "hovering_over_placement_modifiers_shows_their_docs")
+{
+    ScopedFastFlag luwuClasses{FFlag::LuwuClasses, true};
+    ScopedFastFlag luwuTraits{FFlag::LuwuTraits, true};
+    ENABLE_NEW_SOLVER();
+
+    CHECK_EQ(hoverAtMarker(*this, "class Box\n    public st|atic zero = 0\nend\n"), getKeywordHoverDocs("static"));
+    CHECK_EQ(hoverAtMarker(*this, "class Box\n    public sha|red count = 0\nend\n"), getKeywordHoverDocs("shared"));
+    CHECK_EQ(hoverAtMarker(*this, "trait Meow\n    public o|wn cats = 2\nend\n"), getKeywordHoverDocs("own"));
+    CHECK_EQ(hoverAtMarker(*this, "trait Meow\n    public inh|erit(traits) cats = 2\nend\n"), getKeywordHoverDocs("inherit"));
+    CHECK_EQ(hoverAtMarker(*this, "trait Meow\n    public inherit(tra|its) cats = 2\nend\n"), getKeywordHoverDocs("inherit_traits"));
+    CHECK_EQ(hoverAtMarker(*this, "trait Meow\n    public inherit(own & cla|sses) cats = 2\nend\n"), getKeywordHoverDocs("inherit_classes"));
+    CHECK_NE(
+        hoverAtMarker(*this, "trait Meow\n    public inherit(objects) function pu|rr(self) end\nend\n").find("inherit(objects) "),
+        std::string::npos
+    );
+    CHECK_EQ(hoverAtMarker(*this, "trait Meow\n    public inherit(obj|ects) function purr(self) end\nend\n"), getKeywordHoverDocs("inherit_objects"));
+}
+
+TEST_CASE_FIXTURE(Fixture, "hovering_over_static_field_shows_its_placement_and_type")
+{
+    ScopedFastFlag luwuClasses{FFlag::LuwuClasses, true};
+    ScopedFastFlag luwuTraits{FFlag::LuwuTraits, true};
+    ENABLE_NEW_SOLVER();
+
+    std::string hover = hoverAtMarker(*this, "class Box(public value: number)\n    public static ze|ro = Box(0)\nend\n");
+    CHECK_NE(hover.find("public static zero: Box"), std::string::npos);
+}
+
+TEST_CASE_FIXTURE(Fixture, "class_summary_lists_static_and_shared_fields_with_their_placement")
+{
+    ScopedFastFlag luwuClasses{FFlag::LuwuClasses, true};
+    ScopedFastFlag luwuTraits{FFlag::LuwuTraits, true};
+    ENABLE_NEW_SOLVER();
+
+    std::string hover = hoverAtMarker(*this, "class B|ox(public value: number)\n    public static zero = Box(0)\n    public shared count = 3\nend\n");
+    CHECK_NE(hover.find("public static zero: Box"), std::string::npos);
+    CHECK_NE(hover.find("public shared count: number"), std::string::npos);
+}
+
+TEST_CASE_FIXTURE(Fixture, "hovering_over_trait_field_placed_with_inherit_shows_it")
+{
+    ScopedFastFlag luwuClasses{FFlag::LuwuClasses, true};
+    ScopedFastFlag luwuTraits{FFlag::LuwuTraits, true};
+    ENABLE_NEW_SOLVER();
+
+    std::string hover = hoverAtMarker(*this, "trait Meow\n    public inherit(traits) ca|ts = 2\nend\n");
+    CHECK_NE(hover.find("public inherit(traits) cats: number"), std::string::npos);
+}

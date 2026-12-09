@@ -646,6 +646,16 @@ void WorkspaceFolder::registerTypes(const std::vector<std::string>& disabledGlob
     if (!FFlag::LuauSolverV2)
         Luau::registerBuiltinGlobals(frontend, frontend.globalsForAutocomplete);
 
+    // Luwu: the builtin modules (`ast`, `collections`, ...) are definition modules of their own, whose doc comments
+    // hovers read like a definitions file's
+    for (const auto& [moduleName, source] : frontend.globals.builtinModules)
+    {
+        TextDocument textDocument(Uri::parse("internal://builtins/" + moduleName.substr(moduleName.find('/') + 1)), "luau", 0, source);
+        definitionsFileState.emplace(
+            moduleName, DefinitionsFileState{std::move(textDocument), Luau::parseDefinitionSource(moduleName, source), nullptr}
+        );
+    }
+
     auto& tagRegisterGlobals = FFlag::LuauSolverV2 ? frontend.globals : frontend.globalsForAutocomplete;
     Luau::attachTag(Luau::getGlobalBinding(tagRegisterGlobals, "require"), "Require");
 

@@ -423,17 +423,22 @@ std::string formatLongFunctionTypeLines(const std::string& typeString)
     return result;
 }
 
-// Luwu's builtin classes (`Ok`, `Err`, `Some` and the `collections` library's) are declared by its builtin definitions,
-// whose module is `@luau`
+// Luwu's builtin classes (`Ok`, `Err`, `Some` and the `collections` library's) are declared by its builtin definitions:
+// the globals' module `@luau`, or a builtin module's (`@luau/collections`)
+static bool isBuiltinDefinitionModule(const std::string& moduleName)
+{
+    return moduleName == "@luau" || moduleName.compare(0, 6, "@luau/") == 0;
+}
+
 static bool isCollectionsClassNamed(const Luau::ExternType* et, const char* name)
 {
-    return et && et->name == name && et->definitionModuleName == "@luau";
+    return et && et->name == name && isBuiltinDefinitionModule(et->definitionModuleName);
 }
 
 bool isCollectionsClass(Luau::TypeId ty)
 {
     const auto* et = Luau::get<Luau::ExternType>(Luau::follow(ty));
-    if (!et || et->definitionModuleName != "@luau")
+    if (!et || !isBuiltinDefinitionModule(et->definitionModuleName))
         return false;
 
     static constexpr const char* kClasses[] = {"Ok", "Err", "Some", "Pair", "Triple", "Quad", "OrderedMap", "Vec", "VecDeque"};
@@ -1078,7 +1083,9 @@ bool types::isMetamethod(const Luau::Name& name)
 {
     return name == "__index" || name == "__newindex" || name == "__call" || name == "__concat" || name == "__unm" || name == "__add" ||
            name == "__sub" || name == "__mul" || name == "__div" || name == "__mod" || name == "__pow" || name == "__tostring" ||
-           name == "__metatable" || name == "__eq" || name == "__lt" || name == "__le" || name == "__mode" || name == "__iter" || name == "__len";
+           name == "__metatable" || name == "__eq" || name == "__lt" || name == "__le" || name == "__mode" || name == "__iter" || name == "__len" ||
+           name == "__radd" || name == "__rsub" || name == "__rmul" || name == "__rdiv" || name == "__ridiv" || name == "__rmod" ||
+           name == "__rpow" || name == "__rconcat";
 }
 
 lsp::Position toUTF16(const TextDocument* textDocument, const Luau::Position& position)

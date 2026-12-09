@@ -54,6 +54,33 @@ On a table, it works like `table.remove`. A value whose metatable has `__pop` re
 Separates the clauses of an `if` condition; the branch runs only when every clause passes.
 <!-- /keyword -->
 
+<!-- keyword: loop_when -->
+Skips the elements of a `for` loop or table comprehension that fail its conditions. Each `when` adds a condition, and
+`when const` binds a name for the body:
+
+```luwu
+for _, user in users
+when const email = user.email
+when email ~= ""
+do
+    send(email)
+end
+```
+<!-- /keyword -->
+
+<!-- keyword: while_when -->
+Separates the clauses of a `while` condition. The loop runs its body again only when every clause passes:
+
+```luwu
+while
+    const job = <-queue
+    when job.ready
+do
+    run(job)
+end
+```
+<!-- /keyword -->
+
 <!-- keyword: match -->
 A `match` expression tests a value against its arms in order and evaluates to the value of the first arm that matches.
 
@@ -1156,6 +1183,94 @@ end
 ```
 <!-- /keyword -->
 
+<!-- keyword: static -->
+The `static` modifier is equivalent to `inherit(own & classes)`. Use it when you want a value to live on the class value itself; useful for
+constants, default objects of your class, and using your class as a namespace. Use `own` if it doesn't matter if the value lives on a `class` or a
+`trait`.
+
+```luwu
+class Button(public label: string)
+    public static count = 0
+    public static empty = Button("")
+end
+
+print(Button.count, Button.empty.label)
+```
+<!-- /keyword -->
+<!-- keyword: shared -->
+The `shared` modifier is equivalent to `inherit(own & classes & objects)`. Use it when you want one value on the class that its objects read too,
+like a setting every object of the class uses. Methods (`function f(self)`) are `shared` without the modifier.
+
+```luwu
+class Cat(public name: string)
+    public shared species = "Felis catus"
+end
+
+print(Cat.species, Cat("Mittens").species) -- the same value
+```
+
+Objects can't assign a `shared` field. Assign it through the class: `Cat.species = "..."`.
+<!-- /keyword -->
+<!-- keyword: own -->
+The `own` modifier is equivalent to `inherit(own)`. Use it when a value should live only on the class or trait that declares it: the classes
+implementing a trait don't get the trait's `own` members, and neither do their objects. In a class, `own` means the same as `static`.
+
+```luwu
+trait Theme
+    own registry = {}
+end
+
+print(Theme.registry)
+```
+<!-- /keyword -->
+<!-- keyword: scoped -->
+Makes a trait's member trait-qualified. Code reads it as `obj:Trait.name` or `Class:Trait.name`, so it never clashes with a member of the class
+or of another trait.
+
+```luwu
+trait Format
+    expect scoped tag: string
+end
+class Hamster implements Format
+    Format.tag = "pet"
+end
+
+print(Hamster:Format.tag) -- pet
+```
+<!-- /keyword -->
+<!-- keyword: inherit -->
+Lists the values that read a member, joined with `&`:
+
+- `own`: the class or trait value that declares the member.
+- `classes`: the class values of the classes that implement the trait.
+- `objects`: the objects of those classes, or in a class, the class's objects.
+- `traits`: every trait that needs the declaring trait.
+
+```luwu
+trait Pokeable
+    inherit(traits) function poke(Self): string
+        return `poked {class.name(Self)}`
+    end
+    inherit(own & traits) sounds = {}
+end
+```
+
+`static`, `shared` and `own` are the same as `inherit(own & classes)`, `inherit(own & classes & objects)` and `inherit(own)`.
+<!-- /keyword -->
+<!-- keyword: inherit_own -->
+The class or trait value that declares the member reads it. In a class, `own` and `classes` both mean the class value.
+<!-- /keyword -->
+<!-- keyword: inherit_classes -->
+The class values of the classes that implement the trait read the member. In a class, `classes` means the class value.
+<!-- /keyword -->
+<!-- keyword: inherit_objects -->
+Objects read the member: the objects of every implementing class, or in a class, the class's objects. A field with `objects` alone gives each object
+a copy of its default.
+<!-- /keyword -->
+<!-- keyword: inherit_traits -->
+Every trait that needs the declaring trait, directly or through other traits, gets a copy of the member. On the needing trait the member is `own`,
+so write `inherit(classes & traits)` to give it to the classes too. Only a trait can use `traits`.
+<!-- /keyword -->
 <!-- keyword: final -->
 Marks a field or function of a trait that implementing classes cannot override.
 

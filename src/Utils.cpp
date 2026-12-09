@@ -20,10 +20,6 @@ bool isEnabledSourceFileExtension(const std::vector<std::string>& enabledExtensi
     if (!isSourceFileExtension(extension))
         return false;
 
-    // Luwu object notation: `.luwon` data files are always ours, since no other language server reads them
-    if (extension == ".luwon")
-        return true;
-
     // the client lists extensions without the leading dot
     extension.remove_prefix(1);
     for (const auto& enabled : enabledExtensions)
